@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>beds24-ha-holidayhome</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f1ea;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #ddd4c6;
+      --card: #fffdf8;
+      --accent: #3f5c4b;
+      --code: #efeae1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #171512;
+        --ink: #f3efe6;
+        --muted: #b7b0a4;
+        --line: #3a342c;
+        --card: #221f1b;
+        --accent: #8fbfa2;
+        --code: #2c2823;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    header {
+      padding: 2.5rem 1.25rem 1rem;
+      max-width: 46rem;
+      margin: 0 auto;
+    }
+    header p { color: var(--muted); margin: 0.4rem 0 0; }
+    nav {
+      max-width: 46rem;
+      margin: 0 auto;
+      padding: 0 1.25rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
+    nav a { color: var(--accent); text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    main {
+      max-width: 46rem;
+      margin: 0 auto 4rem;
+      padding: 0 1.25rem;
+    }
+    article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 1.25rem 1.35rem 1.5rem;
+      margin: 0 0 1rem;
+    }
+    h1, h2, h3 { line-height: 1.2; font-weight: 500; }
+    h1 { font-size: 1.8rem; margin: 0; }
+    article h1 { font-size: 1.45rem; }
+    article h2 { font-size: 1.15rem; margin-top: 1.6rem; }
+    a { color: var(--accent); }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+    }
+    code { background: var(--code); padding: 0.1rem 0.3rem; }
+    pre {
+      background: var(--code);
+      padding: 0.9rem 1rem;
+      overflow-x: auto;
+      line-height: 1.4;
+    }
+    pre code { background: none; padding: 0; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.95rem; }
+    th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 0.4rem 0.6rem 0.4rem 0; vertical-align: top; }
+    ul { padding-left: 1.2rem; }
+    .status { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>beds24-ha-holidayhome</h1>
+    <p>Architektur der Home-Assistant-Integration für Buchungen, Heizung und Zutritt.</p>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"><p class="status">Dokumentation wird geladen.</p></main>
+  <script>
+    const pages = [
+      ["readme", "Überblick", "README.md"],
+      ["architektur", "Architektur", "docs/architektur.md"],
+      ["datenmodell", "Datenmodell", "docs/datenmodell.md"],
+      ["abgleich", "Abgleich", "docs/abgleich.md"],
+      ["steuerung", "Steuerung", "docs/steuerung.md"],
+      ["qr", "QR-Code", "docs/qr-code.md"]
+    ];
+
+    const nav = document.getElementById("nav");
+    const main = document.getElementById("main");
+
+    function el(tag, text) {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function inline(parent, text) {
+      const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+      let last = 0;
+      for (const match of text.matchAll(pattern)) {
+        if (match.index > last) parent.append(text.slice(last, match.index));
+        const token = match[0];
+        if (token.startsWith("`")) parent.append(el("code", token.slice(1, -1)));
+        else if (token.startsWith("**")) parent.append(el("strong", token.slice(2, -2)));
+        else {
+          const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+          const a = el("a", link[1]);
+          const href = link[2];
+          if (/^(https?:|docs\/|README\.md)/.test(href)) a.setAttribute("href", href);
+          parent.append(a);
+        }
+        last = match.index + token.length;
+      }
+      if (last < text.length) parent.append(text.slice(last));
+    }
+
+    function render(markdown) {
+      const article = el("article");
+      const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (line.startsWith("```")) {
+          const buf = [];
+          i += 1;
+          while (i < lines.length && !lines[i].startsWith("```")) {
+            buf.push(lines[i]);
+            i += 1;
+          }
+          const pre = el("pre");
+          pre.append(el("code", buf.join("\n")));
+          article.append(pre);
+          i += 1;
+          continue;
+        }
+        if (line.startsWith("|")) {
+          const rows = [];
+          while (i < lines.length && lines[i].startsWith("|")) {
+            if (!/^\|\s*-+/.test(lines[i])) {
+              rows.push(lines[i].split("|").slice(1, -1).map((cell) => cell.trim()));
+            }
+            i += 1;
+          }
+          const table = el("table");
+          rows.forEach((row, index) => {
+            const tr = el("tr");
+            row.forEach((cell) => {
+              const cellNode = el(index === 0 ? "th" : "td");
+              inline(cellNode, cell);
+              tr.append(cellNode);
+            });
+            table.append(tr);
+          });
+          article.append(table);
+          continue;
+        }
+        const heading = /^(#{1,3}) /.exec(line);
+        if (heading) {
+          const node = el("h" + heading[1].length);
+          inline(node, line.slice(heading[1].length + 1));
+          article.append(node);
+          i += 1;
+          continue;
+        }
+        if (line.startsWith("- ")) {
+          const list = el("ul");
+          while (i < lines.length && lines[i].startsWith("- ")) {
+            const item = el("li");
+            inline(item, lines[i].slice(2));
+            list.append(item);
+            i += 1;
+          }
+          article.append(list);
+          continue;
+        }
+        if (line.trim() === "") {
+          i += 1;
+          continue;
+        }
+        const paragraph = el("p");
+        const buf = [line];
+        i += 1;
+        while (i < lines.length && lines[i].trim() !== "" && !/^(#{1,3} |\||```|- )/.test(lines[i])) {
+          buf.push(lines[i]);
+          i += 1;
+        }
+        inline(paragraph, buf.join(" "));
+        article.append(paragraph);
+      }
+      return article;
+    }
+
+    pages.forEach(([id, label]) => {
+      const link = el("a", label);
+      link.href = "#" + id;
+      nav.append(link);
+    });
+
+    Promise.all(pages.map((page) => fetch(page[2]).then((response) => {
+      if (!response.ok) throw new Error(page[2]);
+      return response.text();
+    }))).then((texts) => {
+      main.textContent = "";
+      texts.forEach((text, index) => {
+        const article = render(text);
+        article.id = pages[index][0];
+        main.append(article);
+      });
+    }).catch(() => {
+      main.textContent = "";
+      main.append(el("p", "Die Dokumentation konnte nicht geladen werden."));
+    });
+  </script>
+</body>
+</html>
