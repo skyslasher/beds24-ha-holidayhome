@@ -1,0 +1,124 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "beds24 and UniFi",
+        "description": "The beds24 token needs read:bookings and read:bookings-personal. The UniFi token needs edit:visitor and view:credential.",
+        "data": {
+          "beds24_token": "beds24 token",
+          "unifi_host": "UniFi host",
+          "unifi_token": "UniFi token",
+          "unifi_verify_ssl": "Verify the UniFi certificate"
+        },
+        "data_description": {
+          "unifi_host": "https://controller:12445"
+        }
+      },
+      "times": {
+        "title": "Times and codes",
+        "description": "Zones, units, doors, and circuits are configured afterwards.",
+        "data": {
+          "scan_interval_minutes": "Fetch interval in minutes",
+          "window_past_days": "Window into the past, in days",
+          "window_future_months": "Window into the future, in months",
+          "deletion_threshold": "Threshold for missing bookings",
+          "retention_days": "Retention in days",
+          "default_arrival": "Default arrival",
+          "default_departure": "Default departure",
+          "info_pin": "Info code for the PIN",
+          "info_arrival": "Info code for the arrival time",
+          "info_departure": "Info code for the departure time",
+          "private_notes": "Private-use text in the notes",
+          "private_info_code": "Info code for private use"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renew credentials",
+        "data": {
+          "beds24_token": "beds24 token",
+          "unifi_token": "UniFi token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "beds24 is unreachable.",
+      "cannot_connect_unifi": "The UniFi controller is unreachable.",
+      "invalid_auth": "The beds24 token was rejected.",
+      "invalid_auth_unifi": "The UniFi token was rejected.",
+      "invalid_host": "The host must start with https://.",
+      "invalid_time": "Use the time format HH:MM.",
+      "unknown": "The action failed."
+    },
+    "abort": {
+      "already_configured": "The integration is already set up.",
+      "reauth_successful": "The credentials were updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "House control",
+        "menu_options": {
+          "times": "Times and codes",
+          "zones": "Zones",
+          "units": "Bookable units",
+          "doors": "Doors",
+          "generators": "Heat sources",
+          "heating": "Heating circuits",
+          "dhw": "Hot water circuits",
+          "presence": "Presence",
+          "features": "Features",
+          "save": "Save"
+        }
+      },
+      "times": {
+        "title": "Times and codes",
+        "data": {
+          "scan_interval_minutes": "Fetch interval in minutes",
+          "window_past_days": "Window into the past, in days",
+          "window_future_months": "Window into the future, in months",
+          "deletion_threshold": "Threshold for missing bookings",
+          "retention_days": "Retention in days",
+          "default_arrival": "Default arrival",
+          "default_departure": "Default departure",
+          "info_pin": "Info code for the PIN",
+          "info_arrival": "Info code for the arrival time",
+          "info_departure": "Info code for the departure time",
+          "private_notes": "Private-use text in the notes",
+          "private_info_code": "Info code for private use"
+        }
+      },
+      "zones": {"title": "Zones", "data": {"action": "Action", "item": "Entry"}},
+      "zone_edit": {"title": "Zone", "data": {"name": "Display name"}},
+      "units": {"title": "Bookable units", "data": {"action": "Action", "item": "Entry"}},
+      "unit_edit": {"title": "Bookable unit", "data": {"name": "Display name", "room_id": "beds24 room", "zones": "Zones"}},
+      "doors": {"title": "Doors", "data": {"action": "Action", "item": "Entry"}},
+      "door_edit": {"title": "Door", "data": {"name": "Display name", "resource_id": "UniFi resource", "resource_type": "Type", "zones": "Zones"}},
+      "generators": {"title": "Heat sources", "data": {"action": "Action", "item": "Entry"}},
+      "generator_edit": {"title": "Heat source", "data": {"name": "Display name"}},
+      "heating": {"title": "Heating circuits", "data": {"action": "Action", "item": "Entry"}},
+      "heating_edit": {"title": "Heating circuit", "data": {"name": "Display name", "generator_id": "Heat source", "zones": "Zones", "lead_entity": "Lead time", "frost_entity": "Frost switch", "vacancy_entity": "Vacancy in hours"}},
+      "dhw": {"title": "Hot water circuits", "data": {"action": "Action", "item": "Entry"}},
+      "dhw_edit": {"title": "Hot water circuit", "data": {"name": "Display name", "zones": "Zones", "lead_entity": "Lead time", "frost_entity": "Frost switch", "vacancy_entity": "Vacancy in hours"}},
+      "presence": {"title": "Presence", "data": {"action": "Action", "item": "Entry"}},
+      "presence_edit": {"title": "Presence", "data": {"name": "Display name", "zones": "Zones"}},
+      "features": {"title": "Features", "data": {"action": "Action", "item": "Entry"}},
+      "feature_edit": {"title": "Feature", "data": {"name": "Display name", "notes_text": "Text in the notes", "info_code": "Info code"}}
+    },
+    "error": {
+      "invalid_time": "Use the time format HH:MM.",
+      "name": "The name is missing.",
+      "duplicate": "This beds24 room is already used.",
+      "in_use": "The entry is still in use.",
+      "zone": "Add a zone first.",
+      "select": "Select an entry first.",
+      "unknown": "The action failed."
+    }
+  },
+  "services": {
+    "abgleichen": {
+      "name": "Sync now",
+      "description": "Reads the bookings again and reconciles access, phases, and presence from the stored state."
+    }
+  }
+}

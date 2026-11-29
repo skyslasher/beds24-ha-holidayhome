@@ -1,0 +1,547 @@
+"""Config and options flow for zones, units, doors, and circuits."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
+
+from .beds24 import Beds24AuthError, Beds24Client, Beds24Error
+from .const import DOMAIN, normalize_options
+from .logic import parse_clock
+from .unifi import UnifiAuthError, UnifiClient, UnifiError
+
+_ACTION = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[
+            {"value": "add", "label": "Hinzufügen"},
+            {"value": "edit", "label": "Bearbeiten"},
+            {"value": "remove", "label": "Entfernen"},
+            {"value": "back", "label": "Zurück"},
+        ],
+        mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
+
+
+def _new_id() -> str:
+    return uuid.uuid4().hex[:12]
+
+
+def _text(kind: selector.TextSelectorType = selector.TextSelectorType.TEXT) -> selector.TextSelector:
+    return selector.TextSelector(selector.TextSelectorConfig(type=kind))
+
+
+def _number(minimum: int, maximum: int) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(min=minimum, max=maximum, mode=selector.NumberSelectorMode.BOX, step=1)
+    )
+
+
+def _zones(options: list[dict]) -> selector.SelectSelector:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[{"value": item["id"], "label": item["name"]} for item in options],
+            multiple=True,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+
+
+def _single(options: list[dict], extra: list[dict] | None = None) -> selector.SelectSelector:
+    rows = list(extra or []) + [{"value": item["id"], "label": item.get("name") or item["id"]} for item in options]
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(options=rows, mode=selector.SelectSelectorMode.DROPDOWN)
+    )
+
+
+def _entity(domains: list[str]) -> selector.EntitySelector:
+    return selector.EntitySelector(selector.EntitySelectorConfig(domain=domains))
+
+
+class Beds24ConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Connect beds24 and UniFi, then store the timing defaults."""
+
+    def __init__(self) -> None:
+        self._data: dict[str, Any] = {}
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return Beds24OptionsFlow()
+
+    async def async_step_user(self, user_input: dict | None = None):
+        await self.async_set_unique_id(DOMAIN)
+        self._abort_if_unique_id_configured()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = str(user_input["unifi_host"]).strip().rstrip("/")
+            if not host.startswith("https://"):
+                errors["unifi_host"] = "invalid_host"
+            else:
+                data = {
+                    "beds24_token": str(user_input["beds24_token"]).strip(),
+                    "unifi_host": host,
+                    "unifi_token": str(user_input["unifi_token"]).strip(),
+                    "unifi_verify_ssl": bool(user_input["unifi_verify_ssl"]),
+                }
+                errors["base"] = await self._async_test(data) or ""
+                if not errors["base"]:
+                    self._data = data
+                    return await self.async_step_times()
+                errors = {key: value for key, value in errors.items() if value}
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("beds24_token"): _text(selector.TextSelectorType.PASSWORD),
+                    vol.Required("unifi_host"): _text(selector.TextSelectorType.URL),
+                    vol.Required("unifi_token"): _text(selector.TextSelectorType.PASSWORD),
+                    vol.Required("unifi_verify_ssl", default=False): selector.BooleanSelector(),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reauth(self, entry_data: dict):
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+        assert entry is not None
+        if user_input is not None:
+            data = {
+                **entry.data,
+                "beds24_token": str(user_input["beds24_token"]).strip(),
+                "unifi_token": str(user_input["unifi_token"]).strip(),
+            }
+            error = await self._async_test(data)
+            if error:
+                errors["base"] = error
+            else:
+                self.hass.config_entries.async_update_entry(entry, data=data)
+                return self.async_abort(reason="reauth_successful")
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("beds24_token"): _text(selector.TextSelectorType.PASSWORD),
+                    vol.Required("unifi_token"): _text(selector.TextSelectorType.PASSWORD),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_times(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if parse_clock(user_input["default_arrival"]) is None or parse_clock(user_input["default_departure"]) is None:
+                errors["base"] = "invalid_time"
+            else:
+                options = normalize_options(user_input)
+                return self.async_create_entry(title="beds24 Haussteuerung", data=self._data, options=options)
+        return self.async_show_form(step_id="times", data_schema=_times_schema(), errors=errors)
+
+    async def _async_test(self, data: dict) -> str | None:
+        day = dt_util.now().date().isoformat()
+        beds = Beds24Client(async_get_clientsession(self.hass), data["beds24_token"])
+        unifi = UnifiClient(
+            async_get_clientsession(self.hass, verify_ssl=bool(data["unifi_verify_ssl"])),
+            data["unifi_host"],
+            data["unifi_token"],
+        )
+        try:
+            await beds.async_ping(day)
+        except Beds24AuthError:
+            return "invalid_auth"
+        except Beds24Error:
+            return "cannot_connect"
+        try:
+            await unifi.async_ping()
+        except UnifiAuthError:
+            return "invalid_auth_unifi"
+        except UnifiError:
+            return "cannot_connect_unifi"
+        return None
+
+
+def _times_schema(current: dict | None = None) -> vol.Schema:
+    current = normalize_options(current)
+    return vol.Schema(
+        {
+            vol.Required("scan_interval_minutes", default=current["scan_interval_minutes"]): _number(1, 1440),
+            vol.Required("window_past_days", default=current["window_past_days"]): _number(0, 30),
+            vol.Required("window_future_months", default=current["window_future_months"]): _number(1, 36),
+            vol.Required("deletion_threshold", default=current["deletion_threshold"]): _number(0, 100),
+            vol.Required("retention_days", default=current["retention_days"]): _number(1, 3650),
+            vol.Required("default_arrival", default=current["default_arrival"]): str,
+            vol.Required("default_departure", default=current["default_departure"]): str,
+            vol.Optional("info_pin", default=current["info_pin"]): str,
+            vol.Optional("info_arrival", default=current["info_arrival"]): str,
+            vol.Optional("info_departure", default=current["info_departure"]): str,
+            vol.Optional("private_notes", default=current["private_notes"]): str,
+            vol.Optional("private_info_code", default=current["private_info_code"]): str,
+        }
+    )
+
+
+class Beds24OptionsFlow(OptionsFlow):
+    """Edit the configurable model after setup."""
+
+    def __init__(self) -> None:
+        self._draft: dict | None = None
+        self._edit_id: str | None = None
+
+    def _options(self) -> dict:
+        if self._draft is None:
+            self._draft = normalize_options(self.config_entry.options)
+        return self._draft
+
+    async def async_step_init(self, user_input: dict | None = None):
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=[
+                "times",
+                "zones",
+                "units",
+                "doors",
+                "generators",
+                "heating",
+                "dhw",
+                "presence",
+                "features",
+                "save",
+            ],
+        )
+
+    async def async_step_save(self, user_input: dict | None = None):
+        return self.async_create_entry(title="", data=self._options())
+
+    async def async_step_times(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if parse_clock(user_input["default_arrival"]) is None or parse_clock(user_input["default_departure"]) is None:
+                errors["base"] = "invalid_time"
+            else:
+                self._options().update(user_input)
+                return await self.async_step_init()
+        return self.async_show_form(step_id="times", data_schema=_times_schema(self._options()), errors=errors)
+
+    async def async_step_zones(self, user_input: dict | None = None):
+        return await self._list("zones", "zone_edit", user_input)
+
+    async def async_step_units(self, user_input: dict | None = None):
+        return await self._list("units", "unit_edit", user_input)
+
+    async def async_step_doors(self, user_input: dict | None = None):
+        return await self._list("doors", "door_edit", user_input)
+
+    async def async_step_generators(self, user_input: dict | None = None):
+        return await self._list("generators", "generator_edit", user_input)
+
+    async def async_step_heating(self, user_input: dict | None = None):
+        return await self._list("heating", "heating_edit", user_input)
+
+    async def async_step_dhw(self, user_input: dict | None = None):
+        return await self._list("dhw", "dhw_edit", user_input)
+
+    async def async_step_presence(self, user_input: dict | None = None):
+        return await self._list("presence", "presence_edit", user_input)
+
+    async def async_step_features(self, user_input: dict | None = None):
+        return await self._list("features", "feature_edit", user_input)
+
+    async def _list(self, key: str, edit_step: str, user_input: dict | None):
+        errors: dict[str, str] = {}
+        items = self._options()[key]
+        if user_input is not None:
+            action = user_input["action"]
+            selected = user_input.get("item") or None
+            if action == "back":
+                return await self.async_step_init()
+            needs_zone = key in ("units", "doors", "heating", "dhw", "presence")
+            if action == "add" and needs_zone and not self._options()["zones"]:
+                errors["base"] = "zone"
+            elif action == "add":
+                self._edit_id = None
+                return await getattr(self, f"async_step_{edit_step}")()
+            if action in ("edit", "remove") and not selected:
+                errors["base"] = "select"
+            elif action == "remove":
+                error = self._remove(key, selected)
+                if error:
+                    errors["base"] = error
+            elif action == "edit":
+                self._edit_id = selected
+                return await getattr(self, f"async_step_{edit_step}")()
+        schema: dict[Any, Any] = {vol.Required("action", default="add"): _ACTION}
+        if items:
+            schema[vol.Optional("item")] = _single(items)
+        return self.async_show_form(step_id=key, data_schema=vol.Schema(schema), errors=errors)
+
+    def _remove(self, key: str, item_id: str) -> str | None:
+        if key == "zones" and self._zone_used(item_id):
+            return "in_use"
+        if key == "generators" and any(item.get("generator_id") == item_id for item in self._options()["heating"]):
+            return "in_use"
+        self._options()[key] = [item for item in self._options()[key] if item["id"] != item_id]
+        return None
+
+    def _zone_used(self, zone_id: str) -> bool:
+        options = self._options()
+        for key in ("units", "doors", "heating", "dhw", "presence"):
+            for item in options[key]:
+                if zone_id in (item.get("zone_ids") or []):
+                    return True
+        return False
+
+    def _current(self, key: str) -> dict:
+        if not self._edit_id:
+            return {}
+        return next((item for item in self._options()[key] if item["id"] == self._edit_id), {})
+
+    def _save(self, key: str, item: dict):
+        items = [existing for existing in self._options()[key] if existing["id"] != item["id"]]
+        items.append(item)
+        self._options()[key] = items
+        self._edit_id = None
+
+    async def async_step_zone_edit(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input["name"]).strip()
+            if not name:
+                errors["name"] = "name"
+            else:
+                current = self._current("zones")
+                self._save("zones", {"id": current.get("id") or _new_id(), "name": name})
+                return await self.async_step_zones()
+        return self.async_show_form(
+            step_id="zone_edit",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required("name"): str}),
+                self._current("zones"),
+            ),
+            errors=errors,
+        )
+
+    async def async_step_unit_edit(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input["name"]).strip()
+            room_id = str(user_input["room_id"]).strip()
+            zones = list(user_input.get("zones") or [])
+            duplicate = any(
+                str(item.get("room_id")) == room_id and item["id"] != (self._edit_id or "")
+                for item in self._options()["units"]
+            )
+            if not name:
+                errors["name"] = "name"
+            elif not room_id:
+                errors["room_id"] = "name"
+            elif not zones:
+                errors["zones"] = "zone"
+            elif duplicate:
+                errors["room_id"] = "duplicate"
+            else:
+                current = self._current("units")
+                self._save(
+                    "units",
+                    {"id": current.get("id") or _new_id(), "name": name, "room_id": room_id, "zone_ids": zones},
+                )
+                return await self.async_step_units()
+        return self.async_show_form(
+            step_id="unit_edit",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required("name"): str,
+                        vol.Required("room_id"): str,
+                        vol.Required("zones"): _zones(self._options()["zones"]),
+                    }
+                ),
+                {**self._current("units"), "zones": self._current("units").get("zone_ids") or []},
+            ),
+            errors=errors,
+        )
+
+    async def async_step_door_edit(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input["name"]).strip()
+            resource_id = str(user_input["resource_id"]).strip()
+            zones = list(user_input.get("zones") or [])
+            if not name or not resource_id:
+                errors["base"] = "name"
+            elif not zones:
+                errors["zones"] = "zone"
+            else:
+                current = self._current("doors")
+                self._save(
+                    "doors",
+                    {
+                        "id": current.get("id") or _new_id(),
+                        "name": name,
+                        "resource_id": resource_id,
+                        "resource_type": user_input["resource_type"],
+                        "zone_ids": zones,
+                    },
+                )
+                return await self.async_step_doors()
+        return self.async_show_form(
+            step_id="door_edit",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required("name"): str,
+                        vol.Required("resource_id"): str,
+                        vol.Required("resource_type", default="door"): selector.SelectSelector(
+                            selector.SelectSelectorConfig(
+                                options=[
+                                    {"value": "door", "label": "Tür"},
+                                    {"value": "door_group", "label": "Türgruppe"},
+                                ]
+                            )
+                        ),
+                        vol.Required("zones"): _zones(self._options()["zones"]),
+                    }
+                ),
+                {**self._current("doors"), "zones": self._current("doors").get("zone_ids") or []},
+            ),
+            errors=errors,
+        )
+
+    async def async_step_generator_edit(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input["name"]).strip()
+            if not name:
+                errors["name"] = "name"
+            else:
+                current = self._current("generators")
+                self._save("generators", {"id": current.get("id") or _new_id(), "name": name})
+                return await self.async_step_generators()
+        return self.async_show_form(
+            step_id="generator_edit",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required("name"): str}),
+                self._current("generators"),
+            ),
+            errors=errors,
+        )
+
+    async def async_step_heating_edit(self, user_input: dict | None = None):
+        return await self._circuit("heating", user_input, with_generator=True)
+
+    async def async_step_dhw_edit(self, user_input: dict | None = None):
+        return await self._circuit("dhw", user_input, with_generator=False)
+
+    async def _circuit(self, key: str, user_input: dict | None, with_generator: bool):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input["name"]).strip()
+            zones = list(user_input.get("zones") or [])
+            if not name:
+                errors["name"] = "name"
+            elif not zones:
+                errors["zones"] = "zone"
+            elif not user_input.get("lead_entity"):
+                errors["lead_entity"] = "name"
+            else:
+                current = self._current(key)
+                item = {
+                    "id": current.get("id") or _new_id(),
+                    "name": name,
+                    "zone_ids": zones,
+                    "lead_entity": user_input["lead_entity"],
+                    "frost_entity": user_input.get("frost_entity") or "",
+                    "vacancy_entity": user_input.get("vacancy_entity") or "",
+                }
+                if with_generator:
+                    generator_id = user_input.get("generator_id") or ""
+                    item["generator_id"] = "" if generator_id == "none" else generator_id
+                self._save(key, item)
+                return await getattr(self, f"async_step_{key}")()
+        fields: dict[Any, Any] = {vol.Required("name"): str}
+        if with_generator:
+            fields[vol.Required("generator_id", default="none")] = _single(
+                self._options()["generators"],
+                [{"value": "none", "label": "Keiner"}],
+            )
+        fields[vol.Required("zones")] = _zones(self._options()["zones"])
+        fields[vol.Required("lead_entity")] = _entity(["input_number", "number", "sensor"])
+        fields[vol.Optional("frost_entity")] = _entity(["input_boolean", "switch", "binary_sensor"])
+        fields[vol.Optional("vacancy_entity")] = _entity(["input_number", "number", "sensor"])
+        current = self._current(key)
+        suggested = {**current, "zones": current.get("zone_ids") or []}
+        if with_generator:
+            suggested["generator_id"] = current.get("generator_id") or "none"
+        return self.async_show_form(
+            step_id=f"{key}_edit",
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), suggested),
+            errors=errors,
+        )
+
+    async def async_step_presence_edit(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input["name"]).strip()
+            zones = list(user_input.get("zones") or [])
+            if not name:
+                errors["name"] = "name"
+            elif not zones:
+                errors["zones"] = "zone"
+            else:
+                current = self._current("presence")
+                self._save(
+                    "presence",
+                    {"id": current.get("id") or _new_id(), "name": name, "zone_ids": zones},
+                )
+                return await self.async_step_presence()
+        return self.async_show_form(
+            step_id="presence_edit",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required("name"): str, vol.Required("zones"): _zones(self._options()["zones"])}),
+                {**self._current("presence"), "zones": self._current("presence").get("zone_ids") or []},
+            ),
+            errors=errors,
+        )
+
+    async def async_step_feature_edit(self, user_input: dict | None = None):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input["name"]).strip()
+            notes = str(user_input.get("notes_text") or "").strip()
+            code = str(user_input.get("info_code") or "").strip()
+            if not name:
+                errors["name"] = "name"
+            elif not notes and not code:
+                errors["base"] = "name"
+            else:
+                current = self._current("features")
+                self._save(
+                    "features",
+                    {"id": current.get("id") or _new_id(), "name": name, "notes_text": notes, "info_code": code},
+                )
+                return await self.async_step_features()
+        return self.async_show_form(
+            step_id="feature_edit",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required("name"): str,
+                        vol.Optional("notes_text", default=""): str,
+                        vol.Optional("info_code", default=""): str,
+                    }
+                ),
+                self._current("features"),
+            ),
+            errors=errors,
+        )

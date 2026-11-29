@@ -1,0 +1,124 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "beds24 und UniFi",
+        "description": "Der beds24-Token braucht read:bookings und read:bookings-personal. Der UniFi-Token braucht edit:visitor und view:credential.",
+        "data": {
+          "beds24_token": "beds24-Token",
+          "unifi_host": "UniFi-Host",
+          "unifi_token": "UniFi-Token",
+          "unifi_verify_ssl": "UniFi-Zertifikat prüfen"
+        },
+        "data_description": {
+          "unifi_host": "https://controller:12445"
+        }
+      },
+      "times": {
+        "title": "Zeiten und Codes",
+        "description": "Zonen, Einheiten, Türen und Kreise folgen unter Konfigurieren.",
+        "data": {
+          "scan_interval_minutes": "Abrufintervall in Minuten",
+          "window_past_days": "Fenster rückwärts in Tagen",
+          "window_future_months": "Fenster voraus in Monaten",
+          "deletion_threshold": "Schwelle für fehlende Buchungen",
+          "retention_days": "Aufbewahrung in Tagen",
+          "default_arrival": "Standard-Anreise",
+          "default_departure": "Standard-Abreise",
+          "info_pin": "Info-Code der PIN",
+          "info_arrival": "Info-Code der Anreisezeit",
+          "info_departure": "Info-Code der Abreisezeit",
+          "private_notes": "Text für Privatnutzung in der Notiz",
+          "private_info_code": "Info-Code für Privatnutzung"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Zugangsdaten erneuern",
+        "data": {
+          "beds24_token": "beds24-Token",
+          "unifi_token": "UniFi-Token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "beds24 ist nicht erreichbar.",
+      "cannot_connect_unifi": "Der UniFi-Controller ist nicht erreichbar.",
+      "invalid_auth": "Der beds24-Token wurde abgelehnt.",
+      "invalid_auth_unifi": "Der UniFi-Token wurde abgelehnt.",
+      "invalid_host": "Der Host muss mit https:// beginnen.",
+      "invalid_time": "Die Uhrzeit hat die Form HH:MM.",
+      "unknown": "Der Vorgang ist fehlgeschlagen."
+    },
+    "abort": {
+      "already_configured": "Die Integration ist bereits eingerichtet.",
+      "reauth_successful": "Die Zugangsdaten wurden aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Haussteuerung",
+        "menu_options": {
+          "times": "Zeiten und Codes",
+          "zones": "Zonen",
+          "units": "Buchbare Einheiten",
+          "doors": "Türen",
+          "generators": "Wärmeerzeuger",
+          "heating": "Heizkreise",
+          "dhw": "Warmwasserkreise",
+          "presence": "Anwesenheit",
+          "features": "Merkmale",
+          "save": "Speichern"
+        }
+      },
+      "times": {
+        "title": "Zeiten und Codes",
+        "data": {
+          "scan_interval_minutes": "Abrufintervall in Minuten",
+          "window_past_days": "Fenster rückwärts in Tagen",
+          "window_future_months": "Fenster voraus in Monaten",
+          "deletion_threshold": "Schwelle für fehlende Buchungen",
+          "retention_days": "Aufbewahrung in Tagen",
+          "default_arrival": "Standard-Anreise",
+          "default_departure": "Standard-Abreise",
+          "info_pin": "Info-Code der PIN",
+          "info_arrival": "Info-Code der Anreisezeit",
+          "info_departure": "Info-Code der Abreisezeit",
+          "private_notes": "Text für Privatnutzung in der Notiz",
+          "private_info_code": "Info-Code für Privatnutzung"
+        }
+      },
+      "zones": {"title": "Zonen", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "zone_edit": {"title": "Zone", "data": {"name": "Anzeigename"}},
+      "units": {"title": "Buchbare Einheiten", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "unit_edit": {"title": "Buchbare Einheit", "data": {"name": "Anzeigename", "room_id": "beds24-Raum", "zones": "Zonen"}},
+      "doors": {"title": "Türen", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "door_edit": {"title": "Tür", "data": {"name": "Anzeigename", "resource_id": "UniFi-Ressource", "resource_type": "Art", "zones": "Zonen"}},
+      "generators": {"title": "Wärmeerzeuger", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "generator_edit": {"title": "Wärmeerzeuger", "data": {"name": "Anzeigename"}},
+      "heating": {"title": "Heizkreise", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "heating_edit": {"title": "Heizkreis", "data": {"name": "Anzeigename", "generator_id": "Wärmeerzeuger", "zones": "Zonen", "lead_entity": "Vorlauf", "frost_entity": "Frostschalter", "vacancy_entity": "Leerstand in Stunden"}},
+      "dhw": {"title": "Warmwasserkreise", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "dhw_edit": {"title": "Warmwasserkreis", "data": {"name": "Anzeigename", "zones": "Zonen", "lead_entity": "Vorlauf", "frost_entity": "Frostschalter", "vacancy_entity": "Leerstand in Stunden"}},
+      "presence": {"title": "Anwesenheit", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "presence_edit": {"title": "Anwesenheit", "data": {"name": "Anzeigename", "zones": "Zonen"}},
+      "features": {"title": "Merkmale", "data": {"action": "Aktion", "item": "Eintrag"}},
+      "feature_edit": {"title": "Merkmal", "data": {"name": "Anzeigename", "notes_text": "Text in der Notiz", "info_code": "Info-Code"}}
+    },
+    "error": {
+      "invalid_time": "Die Uhrzeit hat die Form HH:MM.",
+      "name": "Der Name fehlt.",
+      "duplicate": "Dieser beds24-Raum ist schon vergeben.",
+      "in_use": "Der Eintrag wird noch verwendet.",
+      "zone": "Zuerst eine Zone anlegen.",
+      "select": "Zuerst einen Eintrag wählen.",
+      "unknown": "Der Vorgang ist fehlgeschlagen."
+    }
+  },
+  "services": {
+    "abgleichen": {
+      "name": "Jetzt abgleichen",
+      "description": "Liest die Buchungen neu und zieht Zutritt, Phasen und Anwesenheit aus dem gespeicherten Stand nach."
+    }
+  }
+}

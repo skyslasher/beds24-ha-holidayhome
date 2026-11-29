@@ -1,0 +1,3 @@
+abgleichen:
+  name: Jetzt abgleichen
+  description: Liest die Buchungen neu und zieht Zutritt, Phasen und Anwesenheit aus dem gespeicherten Stand nach.

@@ -6,7 +6,25 @@ Die Integration spiegelt die Buchungen lokal, erkennt pro Buchung, ob sie neu, g
 
 ## Stand
 
-Dokumentiert ist die vereinbarte Architektur. Der Integrationscode folgt in diesem Repository. Der QR-Code-Versand ist als spätere Idee festgehalten und nicht Teil der ersten Umsetzung.
+Die Integration liegt in `custom_components/beds24_haussteuerung` und wird über den Home-Assistant-Marketplace installiert. Sie holt Buchungen über die API V2, gleicht sie lokal ab und stellt Kalender, Phasen, Anwesenheit und den UniFi-Besucherabgleich bereit. Der QR-Code-Versand bleibt ausgenommen.
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=skyslasher&repository=beds24-ha-holidayhome&category=integration)
+
+Der Link öffnet dieses Repository im Marketplace. Wer noch Home Assistant vor 2026.11 nutzt, landet damit in HACS. Dort lässt sich dasselbe Repository auch von Hand eintragen: HACS, Integrationen, Menü, Benutzerdefiniertes Repository, `https://github.com/skyslasher/beds24-ha-holidayhome`, Kategorie Integration.
+
+Im Marketplace selbst: Einstellungen, Marketplace, Über Link hinzufügen, `https://github.com/skyslasher/beds24-ha-holidayhome`. GitHub muss dafür verbunden sein, das Repository öffentlich.
+<!-- ha-marketplace:exclude-end -->
+
+Nach dem Installieren die Integration unter Einstellungen, Geräte & Dienste hinzufügen. Token, Controller und Zeiten eintragen. Zonen, Einheiten, Türen, Kreise und Anwesenheit danach über Konfigurieren pflegen.
+
+Ein veröffentlichtes GitHub-Release, dessen Tag der Version in `manifest.json` entspricht, erscheint unter Einstellungen, Updates. Ein bloßes Tag reicht nicht.
+
+Der beds24-Token braucht `read:bookings` und `read:bookings-personal`. Der UniFi-Token braucht `edit:visitor` und `view:credential`. Die Aktion „Jetzt abgleichen“ stößt einen Lauf sofort an.
+
+Die Prüfungen der Abgleichsregeln laufen mit `python3 -m pytest`.
 
 ## Dokumentation
 
