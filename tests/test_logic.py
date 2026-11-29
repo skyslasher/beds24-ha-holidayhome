@@ -40,6 +40,7 @@ mapping_fingerprint = _logic.mapping_fingerprint
 mark_mapping_change = _logic.mark_mapping_change
 normalize_booking = _logic.normalize_booking
 parse_booking_page = _logic.parse_booking_page
+rooms_from_properties = _logic.rooms_from_properties
 phase_for = _logic.phase_for
 presence_on = _logic.presence_on
 reconcile = _logic.reconcile
@@ -448,6 +449,28 @@ def test_retention_drops_old_windows() -> None:
     kept, expired = drop_expired({booking.id: booking}, date(2026, 8, 1), 90)
     assert kept == {}
     assert expired[0].id == booking.id
+
+
+def test_rooms_from_properties_keep_names() -> None:
+    payload = {
+        "success": True,
+        "data": [
+            {
+                "id": 10,
+                "name": "Ferienhaus",
+                "roomTypes": [
+                    {"id": 501, "name": "Wohnung A"},
+                    {"id": "502", "name": ""},
+                    {"name": "ohne Nummer"},
+                ],
+            }
+        ],
+        "pages": {"nextPageExists": False},
+    }
+    assert rooms_from_properties(payload) == [
+        {"id": "501", "name": "Wohnung A", "property": "Ferienhaus"},
+        {"id": "502", "name": "502", "property": "Ferienhaus"},
+    ]
 
 
 def test_reappeared_booking_reuses_a_tombstone() -> None:

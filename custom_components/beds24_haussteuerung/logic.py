@@ -170,6 +170,24 @@ def parse_booking_page(payload: object) -> tuple[list[dict], bool]:
     return data, more
 
 
+def rooms_from_properties(payload: object) -> list[dict]:
+    """Return bookable rooms from one GET /properties page."""
+
+    data, _more = parse_booking_page(payload)
+    rooms: list[dict] = []
+    for prop in data:
+        property_name = str(prop.get("name") or "").strip()
+        room_types = prop.get("roomTypes") or []
+        if not isinstance(room_types, list):
+            raise PageError("rooms")
+        for room in room_types:
+            if not isinstance(room, dict) or room.get("id") in (None, ""):
+                continue
+            name = str(room.get("name") or "").strip() or str(room["id"])
+            rooms.append({"id": str(room["id"]), "name": name, "property": property_name})
+    return rooms
+
+
 def info_text(items: object, code: str) -> str | None:
     """Return the text of an info item. Matching ignores the code's case."""
 

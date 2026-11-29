@@ -6,7 +6,7 @@ from typing import Any
 
 import aiohttp
 
-from .logic import PageError, parse_booking_page
+from .logic import PageError, parse_booking_page, rooms_from_properties
 
 API_ROOT = "https://beds24.com/api/v2"
 PAGE_LIMIT = 50
@@ -39,6 +39,29 @@ class Beds24Client:
         """Prove the token with a single small page."""
 
         await self._collect(None, day, day, ("confirmed",), page_limit=1)
+
+    async def async_list_rooms(self) -> list[dict]:
+        """Return every room with its beds24 name. Needs read:properties."""
+
+        rooms: list[dict] = []
+        seen: set[str] = set()
+        page = 1
+        while page <= PAGE_LIMIT:
+            payload = await self._get("/properties", [("includeAllRooms", "true"), ("page", str(page))])
+            try:
+                batch = rooms_from_properties(payload)
+                _data, more = parse_booking_page(payload)
+            except PageError as err:
+                raise Beds24ResponseError("page") from err
+            for room in batch:
+                if room["id"] in seen:
+                    continue
+                seen.add(room["id"])
+                rooms.append(room)
+            if not more:
+                return rooms
+            page += 1
+        raise Beds24ResponseError("pages")
 
     async def async_fetch_room(self, room_id: str, departure_from: str, arrival_to: str) -> list[dict]:
         """Return every page for one room, including cancelled bookings."""
@@ -95,8 +118,14 @@ class Beds24Client:
             params.append(("roomId", str(room_id)))
         params.extend(("status", status) for status in statuses)
         try:
+            return parse_booking_page(await self._get("/bookings", params))
+        except PageError as err:
+            raise Beds24ResponseError("page") from err
+
+    async def _get(self, path: str, params: list[tuple[str, str]]) -> Any:
+        try:
             async with self._session.get(
-                f"{API_ROOT}/bookings",
+                f"{API_ROOT}{path}",
                 headers={"token": self._token, "accept": "application/json"},
                 params=params,
                 timeout=aiohttp.ClientTimeout(total=45),
@@ -107,12 +136,8 @@ class Beds24Client:
                 if status_code != 200:
                     raise Beds24ResponseError(str(status_code))
                 try:
-                    payload: Any = await response.json(content_type=None)
+                    return await response.json(content_type=None)
                 except (aiohttp.ContentTypeError, ValueError) as err:
                     raise Beds24ResponseError("json") from err
         except aiohttp.ClientError as err:
             raise Beds24ResponseError("connect") from err
-        try:
-            return parse_booking_page(payload)
-        except PageError as err:
-            raise Beds24ResponseError("page") from err

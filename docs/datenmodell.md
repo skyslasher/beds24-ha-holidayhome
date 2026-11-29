@@ -13,7 +13,7 @@ Jede Einheit entspricht einem Raum in beds24.
 | Feld | Bedeutung |
 | --- | --- |
 | Anzeigename | Name der Kalenderentität |
-| beds24-Raum | `roomId` der API |
+| beds24-Raum | `roomId` der API, in der Oberfläche als Raumname aus `GET /properties` |
 | Zonen | eine oder mehrere Zonen, die eine Buchung dieser Einheit belegt |
 
 Eine Buchung belegt alle Zonen ihrer Einheit für das wirksame Zeitfenster. Überlappt eine Buchung einer kombinierten Einheit eine Buchung einer darin enthaltenen Zone, bleibt der letzte Stand erhalten und es wird gemeldet. Es wird kein zweiter Besucher angelegt und keine Phase still überschrieben.

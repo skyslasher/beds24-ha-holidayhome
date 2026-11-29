@@ -65,6 +65,21 @@ def _entity(domains: list[str]) -> selector.EntitySelector:
     return selector.EntitySelector(selector.EntitySelectorConfig(domain=domains))
 
 
+def _room_selector(rooms: list[dict], current: str) -> selector.SelectSelector:
+    options = []
+    known: set[str] = set()
+    ordered = sorted(rooms, key=lambda item: (item["property"].casefold(), item["name"].casefold(), item["id"]))
+    for room in ordered:
+        label = f"{room['property']}: {room['name']}" if room["property"] else room["name"]
+        options.append({"value": room["id"], "label": label})
+        known.add(room["id"])
+    if current and current not in known:
+        options.append({"value": current, "label": current})
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.DROPDOWN)
+    )
+
+
 class Beds24ConfigFlow(ConfigFlow, domain=DOMAIN):
     """Connect beds24 and UniFi, then store the timing defaults."""
 
@@ -332,12 +347,29 @@ class Beds24OptionsFlow(OptionsFlow):
             errors=errors,
         )
 
+    async def _async_rooms(self) -> tuple[list[dict], str | None]:
+        client = Beds24Client(async_get_clientsession(self.hass), self.config_entry.data["beds24_token"])
+        try:
+            rooms = await client.async_list_rooms()
+        except Beds24AuthError:
+            return [], "properties"
+        except Beds24Error:
+            return [], "cannot_connect"
+        if not rooms:
+            return [], "rooms"
+        return rooms, None
+
     async def async_step_unit_edit(self, user_input: dict | None = None):
         errors: dict[str, str] = {}
+        rooms, room_error = await self._async_rooms()
+        by_id = {room["id"]: room for room in rooms}
         if user_input is not None:
             name = str(user_input["name"]).strip()
             room_id = str(user_input["room_id"]).strip()
             zones = list(user_input.get("zones") or [])
+            room = by_id.get(room_id)
+            if not name and room:
+                name = room["name"]
             duplicate = any(
                 str(item.get("room_id")) == room_id and item["id"] != (self._edit_id or "")
                 for item in self._options()["units"]
@@ -357,17 +389,22 @@ class Beds24OptionsFlow(OptionsFlow):
                     {"id": current.get("id") or _new_id(), "name": name, "room_id": room_id, "zone_ids": zones},
                 )
                 return await self.async_step_units()
+        if room_error and "base" not in errors:
+            errors["base"] = room_error
+        current = self._current("units")
+        room_id = str(current.get("room_id") or "")
+        room_field = _room_selector(rooms, room_id) if rooms else str
         return self.async_show_form(
             step_id="unit_edit",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(
                     {
                         vol.Required("name"): str,
-                        vol.Required("room_id"): str,
+                        vol.Required("room_id"): room_field,
                         vol.Required("zones"): _zones(self._options()["zones"]),
                     }
                 ),
-                {**self._current("units"), "zones": self._current("units").get("zone_ids") or []},
+                {**current, "zones": current.get("zone_ids") or []},
             ),
             errors=errors,
         )

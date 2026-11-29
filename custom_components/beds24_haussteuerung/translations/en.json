@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "beds24 and UniFi",
-        "description": "The beds24 token needs read:bookings and read:bookings-personal. The UniFi token needs edit:visitor and view:credential.",
+        "description": "The beds24 token needs read:bookings, read:bookings-personal, and read:properties. The UniFi token needs edit:visitor and view:credential.",
         "data": {
           "beds24_token": "beds24 token",
           "unifi_host": "UniFi host",
@@ -91,7 +91,11 @@
       "zones": {"title": "Zones", "data": {"action": "Action", "item": "Entry"}},
       "zone_edit": {"title": "Zone", "data": {"name": "Display name"}},
       "units": {"title": "Bookable units", "data": {"action": "Action", "item": "Entry"}},
-      "unit_edit": {"title": "Bookable unit", "data": {"name": "Display name", "room_id": "beds24 room", "zones": "Zones"}},
+      "unit_edit": {
+        "title": "Bookable unit",
+        "description": "The list contains the rooms from beds24 with their names. The display name is the calendar name and falls back to the room name when left empty.",
+        "data": {"name": "Display name", "room_id": "beds24 room", "zones": "Zones"}
+      },
       "doors": {"title": "Doors", "data": {"action": "Action", "item": "Entry"}},
       "door_edit": {"title": "Door", "data": {"name": "Display name", "resource_id": "UniFi resource", "resource_type": "Type", "zones": "Zones"}},
       "generators": {"title": "Heat sources", "data": {"action": "Action", "item": "Entry"}},
@@ -112,6 +116,9 @@
       "in_use": "The entry is still in use.",
       "zone": "Add a zone first.",
       "select": "Select an entry first.",
+      "properties": "The beds24 token also needs read:properties. The room number can be entered manually for now.",
+      "rooms": "beds24 returned no rooms. The room number can be entered manually.",
+      "cannot_connect": "beds24 is unreachable. The room number can be entered manually.",
       "unknown": "The action failed."
     }
   },

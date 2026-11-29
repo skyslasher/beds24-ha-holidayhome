@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "beds24 und UniFi",
-        "description": "Der beds24-Token braucht read:bookings und read:bookings-personal. Der UniFi-Token braucht edit:visitor und view:credential.",
+        "description": "Der beds24-Token braucht read:bookings, read:bookings-personal und read:properties. Der UniFi-Token braucht edit:visitor und view:credential.",
         "data": {
           "beds24_token": "beds24-Token",
           "unifi_host": "UniFi-Host",
@@ -91,7 +91,11 @@
       "zones": {"title": "Zonen", "data": {"action": "Aktion", "item": "Eintrag"}},
       "zone_edit": {"title": "Zone", "data": {"name": "Anzeigename"}},
       "units": {"title": "Buchbare Einheiten", "data": {"action": "Aktion", "item": "Eintrag"}},
-      "unit_edit": {"title": "Buchbare Einheit", "data": {"name": "Anzeigename", "room_id": "beds24-Raum", "zones": "Zonen"}},
+      "unit_edit": {
+        "title": "Buchbare Einheit",
+        "description": "Die Auswahlliste enthält die Räume aus beds24 mit ihrem Namen. Der Anzeigename ist der Name des Kalenders und wird vom Raumnamen übernommen, wenn er leer bleibt.",
+        "data": {"name": "Anzeigename", "room_id": "beds24-Raum", "zones": "Zonen"}
+      },
       "doors": {"title": "Türen", "data": {"action": "Aktion", "item": "Eintrag"}},
       "door_edit": {"title": "Tür", "data": {"name": "Anzeigename", "resource_id": "UniFi-Ressource", "resource_type": "Art", "zones": "Zonen"}},
       "generators": {"title": "Wärmeerzeuger", "data": {"action": "Aktion", "item": "Eintrag"}},
@@ -112,6 +116,9 @@
       "in_use": "Der Eintrag wird noch verwendet.",
       "zone": "Zuerst eine Zone anlegen.",
       "select": "Zuerst einen Eintrag wählen.",
+      "properties": "Der beds24-Token braucht zusätzlich read:properties. Die Raumnummer kann einstweilen von Hand eingetragen werden.",
+      "rooms": "beds24 hat keine Räume geliefert. Die Raumnummer kann von Hand eingetragen werden.",
+      "cannot_connect": "beds24 ist nicht erreichbar. Die Raumnummer kann von Hand eingetragen werden.",
       "unknown": "Der Vorgang ist fehlgeschlagen."
     }
   },
