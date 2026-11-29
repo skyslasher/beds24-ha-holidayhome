@@ -32,6 +32,19 @@
           "private_info_code": "Info-Code für Privatnutzung"
         }
       },
+      "reconfigure": {
+        "title": "Zugangsdaten",
+        "description": "Leere Token bleiben unverändert. Der UniFi-Host hat die Form https://controller:12445.",
+        "data": {
+          "beds24_token": "beds24-Token",
+          "unifi_host": "UniFi-Host",
+          "unifi_token": "UniFi-Token",
+          "unifi_verify_ssl": "UniFi-Zertifikat prüfen"
+        },
+        "data_description": {
+          "unifi_host": "https://controller:12445"
+        }
+      },
       "reauth_confirm": {
         "title": "Zugangsdaten erneuern",
         "data": {
@@ -51,13 +64,15 @@
     },
     "abort": {
       "already_configured": "Die Integration ist bereits eingerichtet.",
-      "reauth_successful": "Die Zugangsdaten wurden aktualisiert."
+      "reauth_successful": "Die Zugangsdaten wurden aktualisiert.",
+      "reconfigure_successful": "Die Zugangsdaten wurden aktualisiert."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Haussteuerung",
+        "description": "Jede Änderung wird sofort übernommen. Speichern schließt den Dialog.",
         "menu_options": {
           "times": "Zeiten und Codes",
           "zones": "Zonen",

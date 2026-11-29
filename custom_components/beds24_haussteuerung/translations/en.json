@@ -32,6 +32,19 @@
           "private_info_code": "Info code for private use"
         }
       },
+      "reconfigure": {
+        "title": "Credentials",
+        "description": "Leave a token empty to keep it. The UniFi host has the form https://controller:12445.",
+        "data": {
+          "beds24_token": "beds24 token",
+          "unifi_host": "UniFi host",
+          "unifi_token": "UniFi token",
+          "unifi_verify_ssl": "Verify the UniFi certificate"
+        },
+        "data_description": {
+          "unifi_host": "https://controller:12445"
+        }
+      },
       "reauth_confirm": {
         "title": "Renew credentials",
         "data": {
@@ -51,13 +64,15 @@
     },
     "abort": {
       "already_configured": "The integration is already set up.",
-      "reauth_successful": "The credentials were updated."
+      "reauth_successful": "The credentials were updated.",
+      "reconfigure_successful": "The credentials were updated."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "House control",
+        "description": "Each change is stored immediately. Save closes the dialog.",
         "menu_options": {
           "times": "Times and codes",
           "zones": "Zones",

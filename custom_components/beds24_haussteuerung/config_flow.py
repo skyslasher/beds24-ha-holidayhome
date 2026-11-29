@@ -124,6 +124,48 @@ class Beds24ConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_reconfigure(self, user_input: dict | None = None):
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = str(user_input["unifi_host"]).strip().rstrip("/")
+            if not host.startswith("https://"):
+                errors["unifi_host"] = "invalid_host"
+            else:
+                beds24 = str(user_input.get("beds24_token") or "").strip() or str(entry.data["beds24_token"])
+                unifi = str(user_input.get("unifi_token") or "").strip() or str(entry.data["unifi_token"])
+                data = {
+                    **entry.data,
+                    "beds24_token": beds24,
+                    "unifi_host": host,
+                    "unifi_token": unifi,
+                    "unifi_verify_ssl": bool(user_input["unifi_verify_ssl"]),
+                }
+                error = await self._async_test(data)
+                if error:
+                    errors["base"] = error
+                else:
+                    self.hass.config_entries.async_update_entry(entry, data=data)
+                    return self.async_abort(reason="reconfigure_successful")
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Optional("beds24_token", default=""): _text(selector.TextSelectorType.PASSWORD),
+                        vol.Required("unifi_host"): _text(selector.TextSelectorType.URL),
+                        vol.Optional("unifi_token", default=""): _text(selector.TextSelectorType.PASSWORD),
+                        vol.Required("unifi_verify_ssl"): selector.BooleanSelector(),
+                    }
+                ),
+                {
+                    "unifi_host": entry.data.get("unifi_host", ""),
+                    "unifi_verify_ssl": bool(entry.data.get("unifi_verify_ssl")),
+                },
+            ),
+            errors=errors,
+        )
+
     async def async_step_reauth(self, entry_data: dict):
         return await self.async_step_reauth_confirm()
 
@@ -246,6 +288,7 @@ class Beds24OptionsFlow(OptionsFlow):
                 errors["base"] = "invalid_time"
             else:
                 self._options().update(user_input)
+                self._persist()
                 return await self.async_step_init()
         return self.async_show_form(step_id="times", data_schema=_times_schema(self._options()), errors=errors)
 
@@ -293,6 +336,8 @@ class Beds24OptionsFlow(OptionsFlow):
                 error = self._remove(key, selected)
                 if error:
                     errors["base"] = error
+                else:
+                    self._persist()
             elif action == "edit":
                 self._edit_id = selected
                 return await getattr(self, f"async_step_{edit_step}")()
@@ -327,6 +372,13 @@ class Beds24OptionsFlow(OptionsFlow):
         items.append(item)
         self._options()[key] = items
         self._edit_id = None
+        self._persist()
+
+    def _persist(self) -> None:
+        self.hass.config_entries.async_update_entry(
+            self.config_entry,
+            options=normalize_options(self._options()),
+        )
 
     async def async_step_zone_edit(self, user_input: dict | None = None):
         errors: dict[str, str] = {}

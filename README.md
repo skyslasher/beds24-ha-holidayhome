@@ -18,7 +18,7 @@ Der Link öffnet dieses Repository im Marketplace. Wer noch Home Assistant vor 2
 Im Marketplace selbst: Einstellungen, Marketplace, Über Link hinzufügen, `https://github.com/skyslasher/beds24-ha-holidayhome`. GitHub muss dafür verbunden sein, das Repository öffentlich.
 <!-- ha-marketplace:exclude-end -->
 
-Nach dem Installieren die Integration unter Einstellungen, Geräte & Dienste hinzufügen. Token, Controller und Zeiten eintragen. Zonen, Einheiten, Türen, Kreise und Anwesenheit danach über Konfigurieren pflegen.
+Nach dem Installieren die Integration unter Einstellungen, Geräte & Dienste hinzufügen. Token, Controller und Zeiten eintragen. Zonen, Einheiten, Türen, Kreise und Anwesenheit danach über Konfigurieren pflegen. Token und UniFi-Adresse später über das Drei-Punkte-Menü, Neu konfigurieren.
 
 Ein veröffentlichtes GitHub-Release, dessen Tag der Version in `manifest.json` entspricht, erscheint unter Einstellungen, Updates. Ein bloßes Tag reicht nicht.
 
