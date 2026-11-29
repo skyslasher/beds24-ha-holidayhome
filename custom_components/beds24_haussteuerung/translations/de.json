@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "beds24 und UniFi",
-        "description": "Der beds24-Token braucht read:bookings, read:bookings-personal und read:properties. Der UniFi-Token braucht edit:visitor und view:credential.",
+        "description": "Der beds24-Token braucht read:bookings, read:bookings-personal und read:properties. Der UniFi-Token braucht edit:visitor, view:credential und view:space.",
         "data": {
           "beds24_token": "beds24-Token",
           "unifi_host": "UniFi-Host",
@@ -112,7 +112,11 @@
         "data": {"name": "Anzeigename", "room_id": "beds24-Raum", "zones": "Zonen"}
       },
       "doors": {"title": "Türen", "data": {"action": "Aktion", "item": "Eintrag"}},
-      "door_edit": {"title": "Tür", "data": {"name": "Anzeigename", "resource_id": "UniFi-Ressource", "resource_type": "Art", "zones": "Zonen"}},
+      "door_edit": {
+        "title": "Tür",
+        "description": "Die Auswahlliste enthält Türen und Türgruppen aus UniFi Access. Der Anzeigename wird vom Namen in Access übernommen, wenn er leer bleibt.",
+        "data": {"name": "Anzeigename", "resource": "Tür", "resource_id": "UniFi-Ressource", "resource_type": "Art", "zones": "Zonen"}
+      },
       "generators": {"title": "Wärmeerzeuger", "data": {"action": "Aktion", "item": "Eintrag"}},
       "generator_edit": {"title": "Wärmeerzeuger", "data": {"name": "Anzeigename"}},
       "heating": {"title": "Heizkreise", "data": {"action": "Aktion", "item": "Eintrag"}},
@@ -134,6 +138,11 @@
       "properties": "Der beds24-Token braucht zusätzlich read:properties. Die Raumnummer kann einstweilen von Hand eingetragen werden.",
       "rooms": "beds24 hat keine Räume geliefert. Die Raumnummer kann von Hand eingetragen werden.",
       "cannot_connect": "beds24 ist nicht erreichbar. Die Raumnummer kann von Hand eingetragen werden.",
+      "spaces": "Der UniFi-Token braucht zusätzlich view:space. Die Ressourcennummer kann einstweilen von Hand eingetragen werden.",
+      "unifi_auth": "Der UniFi-Token wurde abgelehnt. Die Ressourcennummer kann von Hand eingetragen werden.",
+      "unifi_connect": "Der UniFi-Controller ist nicht erreichbar. Die Ressourcennummer kann von Hand eingetragen werden.",
+      "doors": "UniFi Access hat keine Türen geliefert. Die Ressourcennummer kann von Hand eingetragen werden.",
+      "duplicate_door": "Diese Tür ist schon vergeben.",
       "unknown": "Der Vorgang ist fehlgeschlagen."
     }
   },

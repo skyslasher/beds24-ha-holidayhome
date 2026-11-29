@@ -23,7 +23,7 @@ Eine Buchung belegt alle Zonen ihrer Einheit für das wirksame Zeitfenster. Übe
 | Feld | Bedeutung |
 | --- | --- |
 | Anzeigename | Name in Status und Meldungen |
-| UniFi-Ressource | Tür oder Türgruppe auf dem Controller |
+| UniFi-Ressource | Tür oder Türgruppe aus UniFi Access, ausgewählt mit Namen |
 | Zonen | Zonen, deren Belegung diese Tür öffnet |
 
 Eine Buchung erhält jede Tür, deren Zonenliste sich mit den Zonen der Einheit schneidet. Eine gemeinsame Tür wird allen betreffenden Zonen zugeordnet. Eine Tür nur eines Bereichs nur dessen Zone.
@@ -35,7 +35,9 @@ Eine Buchung erhält jede Tür, deren Zonenliste sich mit den Zonen der Einheit 
 | Anzeigename | Name des Anforderungssignals |
 | Wärmeerzeuger | Anlage, die diesem Kreis folgt, optional |
 | Zonen | Zonen, deren Belegung diesen Kreis anfordert |
-| Vorlauf | Verweis auf einen Helfer mit der Vorheizdauer |
+| Vorlauf | Helfer mit der Vorheizdauer in Stunden. Die Phase liest den Wert etwa einmal pro Minute. |
+| Frostschalter | optionaler Schalter, der Frost erzwingt, solange der Kreis nicht in Komfort oder Vorheizen steht |
+| Leerstand in Stunden | optionaler Helfer. Frost, wenn seit der letzten und bis zur nächsten Buchung mindestens so viele Stunden liegen |
 
 Der Kreis fordert Wärme an, sobald mindestens eine seiner Zonen in Vorheizen oder Komfort steht. Getrennte Kreise dürfen getrennte Vorlaufzeiten haben. Ein Kreis, der mehrere Zonen versorgt, läuft auch dann für alle diese Zonen, wenn nur eine davon belegt ist. Das bildet gemeinsame Verteiler ab, die sich nicht je Einheit absperren lassen.
 
@@ -49,7 +51,7 @@ Ein Wärmeerzeuger bündelt Heizkreise. Sein Signal `angefordert` ist an, sobald
 | --- | --- |
 | Anzeigename | Name des Phasensignals |
 | Zonen | Zonen, deren Belegung diesen Kreis in Bereitschaft bringt |
-| Vorlauf | Verweis auf einen Helfer |
+| Vorlauf, Frostschalter, Leerstand | dieselben Helfer wie beim Heizkreis |
 
 Ein Speicher für mehrere Zonen ist ein Warmwasserkreis mit genau diesen Zonen. Getrennte Speicher sind mehrere Kreise. Die Automation setzt die Solltemperatur des Kreises auf den KNX-Regler. Die Integration stellt die Phase bereit und schreibt den Regler nicht selbst.
 

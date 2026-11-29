@@ -22,7 +22,7 @@ Nach dem Installieren die Integration unter Einstellungen, Geräte & Dienste hin
 
 Ein veröffentlichtes GitHub-Release, dessen Tag der Version in `manifest.json` entspricht, erscheint unter Einstellungen, Updates. Ein bloßes Tag reicht nicht.
 
-Der beds24-Token braucht `read:bookings`, `read:bookings-personal` und `read:properties`. Der UniFi-Token braucht `edit:visitor` und `view:credential`. Die Aktion „Jetzt abgleichen“ stößt einen Lauf sofort an.
+Der beds24-Token braucht `read:bookings`, `read:bookings-personal` und `read:properties`. Der UniFi-Token braucht `edit:visitor`, `view:credential` und `view:space`. Die Aktion „Jetzt abgleichen“ stößt einen Lauf sofort an.
 
 Die Prüfungen der Abgleichsregeln laufen mit `python3 -m pytest`.
 

@@ -6,6 +6,8 @@ from typing import Any
 
 import aiohttp
 
+from .logic import resources_from_access
+
 
 class UnifiError(Exception):
     """A visitor write did not complete."""
@@ -49,6 +51,28 @@ class UnifiClient:
         if status == 0:
             raise UnifiError("connect", stop=True)
         raise UnifiError(str(status))
+
+    async def async_list_resources(self) -> list[dict]:
+        """Return doors and door groups. Needs view:space."""
+
+        doors = await self._items("/api/v1/developer/doors")
+        groups = await self._items("/api/v1/developer/door_groups")
+        try:
+            topology = await self._items("/api/v1/developer/door_groups/topology")
+        except UnifiError as err:
+            if err.status not in ("404", "403"):
+                raise
+            topology = []
+        return resources_from_access(doors, groups, topology)
+
+    async def _items(self, path: str) -> list[dict]:
+        payload = await self._json("GET", path, None)
+        data = payload.get("data")
+        if data is None:
+            return []
+        if not isinstance(data, list):
+            raise UnifiError("shape")
+        return [item for item in data if isinstance(item, dict)]
 
     async def async_create_visitor(
         self,

@@ -40,6 +40,7 @@ mapping_fingerprint = _logic.mapping_fingerprint
 mark_mapping_change = _logic.mark_mapping_change
 normalize_booking = _logic.normalize_booking
 parse_booking_page = _logic.parse_booking_page
+resources_from_access = _logic.resources_from_access
 rooms_from_properties = _logic.rooms_from_properties
 phase_for = _logic.phase_for
 presence_on = _logic.presence_on
@@ -449,6 +450,24 @@ def test_retention_drops_old_windows() -> None:
     kept, expired = drop_expired({booking.id: booking}, date(2026, 8, 1), 90)
     assert kept == {}
     assert expired[0].id == booking.id
+
+
+def test_resources_from_access_keep_doors_and_groups() -> None:
+    doors = [
+        {"id": "d1", "name": "Haustür", "full_name": "Haus - EG - Haustür", "type": "door"},
+        {"name": "ohne Nummer"},
+    ]
+    groups = [{"id": "g1", "name": "Wohnung", "type": "access"}]
+    topology = [
+        {"id": "g1", "name": "Wohnung", "type": "access"},
+        {"id": "all", "name": "Alle Türen", "type": "building"},
+        {"id": "floor", "name": "Erdgeschoss", "type": "floor"},
+    ]
+    assert resources_from_access(doors, groups, topology) == [
+        {"id": "d1", "type": "door", "name": "Haustür", "label": "Haus - EG - Haustür"},
+        {"id": "g1", "type": "door_group", "name": "Wohnung", "label": "Wohnung"},
+        {"id": "all", "type": "door_group", "name": "Alle Türen", "label": "Alle Türen"},
+    ]
 
 
 def test_rooms_from_properties_keep_names() -> None:

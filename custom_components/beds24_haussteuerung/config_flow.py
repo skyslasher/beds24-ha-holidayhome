@@ -65,6 +65,40 @@ def _entity(domains: list[str]) -> selector.EntitySelector:
     return selector.EntitySelector(selector.EntitySelectorConfig(domain=domains))
 
 
+def _resource_value(kind: str, resource_id: str) -> str:
+    return f"{kind}:{resource_id}" if resource_id else ""
+
+
+def _split_resource(value: str) -> tuple[str, str]:
+    kind, separator, resource_id = str(value).partition(":")
+    if separator and kind in ("door", "door_group") and resource_id:
+        return kind, resource_id
+    return "", ""
+
+
+def _resource_selector(
+    resources: list[dict],
+    current_type: str,
+    current_id: str,
+    door_label: str,
+    group_label: str,
+) -> selector.SelectSelector:
+    options = []
+    known: set[str] = set()
+    ordered = sorted(resources, key=lambda item: (item["type"] != "door", item["label"].casefold(), item["id"]))
+    for item in ordered:
+        value = _resource_value(item["type"], item["id"])
+        prefix = group_label if item["type"] == "door_group" else door_label
+        options.append({"value": value, "label": f"{prefix}: {item['label']}"})
+        known.add(value)
+    current = _resource_value(current_type, current_id)
+    if current and current not in known:
+        options.append({"value": current, "label": current_id})
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.DROPDOWN)
+    )
+
+
 def _room_selector(rooms: list[dict], current: str) -> selector.SelectSelector:
     options = []
     known: set[str] = set()
@@ -461,16 +495,50 @@ class Beds24OptionsFlow(OptionsFlow):
             errors=errors,
         )
 
+    async def _async_resources(self) -> tuple[list[dict], str | None]:
+        data = self.config_entry.data
+        client = UnifiClient(
+            async_get_clientsession(self.hass, verify_ssl=bool(data.get("unifi_verify_ssl"))),
+            str(data["unifi_host"]),
+            str(data["unifi_token"]),
+        )
+        try:
+            resources = await client.async_list_resources()
+        except UnifiAuthError as err:
+            return [], "spaces" if err.status == "403" else "unifi_auth"
+        except UnifiError:
+            return [], "unifi_connect"
+        if not resources:
+            return [], "doors"
+        return resources, None
+
     async def async_step_door_edit(self, user_input: dict | None = None):
         errors: dict[str, str] = {}
+        resources, resource_error = await self._async_resources()
+        by_value = {_resource_value(item["type"], item["id"]): item for item in resources}
         if user_input is not None:
             name = str(user_input["name"]).strip()
-            resource_id = str(user_input["resource_id"]).strip()
             zones = list(user_input.get("zones") or [])
-            if not name or not resource_id:
+            if resources:
+                resource_type, resource_id = _split_resource(str(user_input.get("resource") or ""))
+            else:
+                resource_type = str(user_input.get("resource_type") or "")
+                resource_id = str(user_input.get("resource_id") or "").strip()
+            chosen = by_value.get(_resource_value(resource_type, resource_id))
+            if not name and chosen:
+                name = chosen["name"]
+            duplicate = any(
+                str(item.get("resource_id")) == resource_id
+                and str(item.get("resource_type")) == resource_type
+                and item["id"] != (self._edit_id or "")
+                for item in self._options()["doors"]
+            )
+            if not name or not resource_id or resource_type not in ("door", "door_group"):
                 errors["base"] = "name"
             elif not zones:
                 errors["zones"] = "zone"
+            elif duplicate:
+                errors["base"] = "duplicate_door"
             else:
                 current = self._current("doors")
                 self._save(
@@ -479,31 +547,44 @@ class Beds24OptionsFlow(OptionsFlow):
                         "id": current.get("id") or _new_id(),
                         "name": name,
                         "resource_id": resource_id,
-                        "resource_type": user_input["resource_type"],
+                        "resource_type": resource_type,
                         "zone_ids": zones,
                     },
                 )
                 return await self.async_step_doors()
+        if resource_error and "base" not in errors:
+            errors["base"] = resource_error
+        current = self._current("doors")
+        german = str(self.hass.config.language).startswith("de")
+        fields: dict[Any, Any] = {vol.Required("name"): str}
+        suggested = {**current, "zones": current.get("zone_ids") or []}
+        if resources:
+            fields[vol.Required("resource")] = _resource_selector(
+                resources,
+                str(current.get("resource_type") or ""),
+                str(current.get("resource_id") or ""),
+                "Tür" if german else "Door",
+                "Türgruppe" if german else "Door group",
+            )
+            if current.get("resource_id"):
+                suggested["resource"] = _resource_value(
+                    str(current.get("resource_type") or ""),
+                    str(current.get("resource_id") or ""),
+                )
+        else:
+            fields[vol.Required("resource_id")] = str
+            fields[vol.Required("resource_type", default="door")] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[
+                        {"value": "door", "label": "Tür" if german else "Door"},
+                        {"value": "door_group", "label": "Türgruppe" if german else "Door group"},
+                    ]
+                )
+            )
+        fields[vol.Required("zones")] = _zones(self._options()["zones"])
         return self.async_show_form(
             step_id="door_edit",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(
-                    {
-                        vol.Required("name"): str,
-                        vol.Required("resource_id"): str,
-                        vol.Required("resource_type", default="door"): selector.SelectSelector(
-                            selector.SelectSelectorConfig(
-                                options=[
-                                    {"value": "door", "label": "Tür"},
-                                    {"value": "door_group", "label": "Türgruppe"},
-                                ]
-                            )
-                        ),
-                        vol.Required("zones"): _zones(self._options()["zones"]),
-                    }
-                ),
-                {**self._current("doors"), "zones": self._current("doors").get("zone_ids") or []},
-            ),
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), suggested),
             errors=errors,
         )
 

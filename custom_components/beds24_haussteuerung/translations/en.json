@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "beds24 and UniFi",
-        "description": "The beds24 token needs read:bookings, read:bookings-personal, and read:properties. The UniFi token needs edit:visitor and view:credential.",
+        "description": "The beds24 token needs read:bookings, read:bookings-personal, and read:properties. The UniFi token needs edit:visitor, view:credential, and view:space.",
         "data": {
           "beds24_token": "beds24 token",
           "unifi_host": "UniFi host",
@@ -112,7 +112,11 @@
         "data": {"name": "Display name", "room_id": "beds24 room", "zones": "Zones"}
       },
       "doors": {"title": "Doors", "data": {"action": "Action", "item": "Entry"}},
-      "door_edit": {"title": "Door", "data": {"name": "Display name", "resource_id": "UniFi resource", "resource_type": "Type", "zones": "Zones"}},
+      "door_edit": {
+        "title": "Door",
+        "description": "The list contains doors and door groups from UniFi Access. The display name falls back to the Access name when left empty.",
+        "data": {"name": "Display name", "resource": "Door", "resource_id": "UniFi resource", "resource_type": "Type", "zones": "Zones"}
+      },
       "generators": {"title": "Heat sources", "data": {"action": "Action", "item": "Entry"}},
       "generator_edit": {"title": "Heat source", "data": {"name": "Display name"}},
       "heating": {"title": "Heating circuits", "data": {"action": "Action", "item": "Entry"}},
@@ -134,6 +138,11 @@
       "properties": "The beds24 token also needs read:properties. The room number can be entered manually for now.",
       "rooms": "beds24 returned no rooms. The room number can be entered manually.",
       "cannot_connect": "beds24 is unreachable. The room number can be entered manually.",
+      "spaces": "The UniFi token also needs view:space. The resource number can be entered manually for now.",
+      "unifi_auth": "The UniFi token was rejected. The resource number can be entered manually.",
+      "unifi_connect": "The UniFi controller is unreachable. The resource number can be entered manually.",
+      "doors": "UniFi Access returned no doors. The resource number can be entered manually.",
+      "duplicate_door": "This door is already used.",
       "unknown": "The action failed."
     }
   },

@@ -482,6 +482,34 @@ def presence_on(
     return False
 
 
+def resources_from_access(doors: object, groups: object, topology: object = None) -> list[dict]:
+    """Return doors and door groups with the ids the visitor API expects."""
+
+    resources: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(item: object, kind: str) -> None:
+        if not isinstance(item, dict) or item.get("id") in (None, ""):
+            return
+        resource_id = str(item["id"])
+        key = (kind, resource_id)
+        if key in seen:
+            return
+        seen.add(key)
+        name = str(item.get("name") or "").strip() or resource_id
+        full = str(item.get("full_name") or "").strip()
+        resources.append({"id": resource_id, "type": kind, "name": name, "label": full or name})
+
+    for item in doors if isinstance(doors, list) else []:
+        add(item, "door")
+    for item in groups if isinstance(groups, list) else []:
+        add(item, "door_group")
+    for item in topology if isinstance(topology, list) else []:
+        if isinstance(item, dict) and str(item.get("type") or "") in ("building", "access", "door_group"):
+            add(item, "door_group")
+    return resources
+
+
 def doors_for(unit_id: str, units: list[dict], doors: list[dict]) -> list[dict]:
     """Doors whose zones intersect the unit's zones."""
 

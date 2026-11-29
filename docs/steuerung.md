@@ -13,6 +13,43 @@ Für jeden Heiz- und Warmwasserkreis berechnet die Integration aus den Buchungen
 
 Die Automation der Oberfläche setzt beim Heizkreis die Wärmeanforderung des KNX-Reglers und beim Warmwasserkreis die Solltemperatur. Die Wärmeerzeugung folgt der Anforderung des Kreises. Das Signal des Wärmeerzeugers ist der spätere Auslöser zum Aufwecken und Abschalten.
 
+## Vorlauf, Frostschalter, Leerstand
+
+Die drei Felder an Heiz- und Warmwasserkreis verweisen auf Helfer. Die Integration liest nur deren Zustand und setzt daraus die Phase. Temperaturen schreibt sie nicht. Die Phase wird etwa einmal pro Minute neu gelesen. Komfort geht vor Vorheizen, beides geht vor Frost.
+
+| Feld | Helfer | Wirkung |
+| --- | --- | --- |
+| Vorlauf | Zahl in Stunden, Pflicht | So viele Stunden vor dem Anfang des wirksamen Fensters ist die Phase Vorheizen. Ist der Helfer unbekannt, entfällt das Vorheizen. |
+| Frostschalter | Schalter, optional | Ist er an, ist die Phase Frost, außer der Kreis steht gerade in Komfort oder Vorheizen. |
+| Leerstand in Stunden | Zahl in Stunden, optional | Die Phase ist Frost, wenn die letzte Buchung mindestens so viele Stunden zurückliegt und die nächste frühestens in so vielen Stunden beginnt. Ohne Buchung im betrachteten Bestand ebenfalls Frost. Liegt eine Buchung näher, bleibt es bei Absenken. |
+
+Ohne Frostschalter und ohne Leerstand gibt es nur Komfort, Vorheizen und Absenken. Der Zahlenwert steht im Helfer, nicht im Dialog, damit er sich ändern lässt, ohne die Konfiguration neu zu öffnen.
+
+Der Vorlauf darf von der Raumtemperatur abhängen. Dafür liefert ein Template-Sensor die Stundenzahl, und der Kreis verweist auf diesen Sensor. Beispiel: bis 3 Grad unter dem Komfort-Soll 4 Stunden, bis 6 Grad 12 Stunden, bis 12 Grad 24 Stunden, bei größerem Abstand 48 Stunden. Liegt der Raum auf oder über dem Soll, ist der Vorlauf 0. Fehlt eine Messung, liefert die Vorlage 48 Stunden, damit nicht versehentlich gar nicht vorgeheizt wird.
+
+Der Sensor entsteht unter Einstellungen, Geräte & Dienste, Helfer, Vorlage, Sensor, ohne Geräteklasse, mit der Einheit `h`. `sensor.raumtemperatur` und `sensor.komfort_soll` sind durch die eigenen Entitäten zu ersetzen.
+
+```jinja
+{% set room = states('sensor.raumtemperatur') | float(none) %}
+{% set target = states('sensor.komfort_soll') | float(none) %}
+{% if room is none or target is none %}
+  48
+{% else %}
+  {% set gap = target - room %}
+  {% if gap <= 0 %}
+    0
+  {% elif gap <= 3 %}
+    4
+  {% elif gap <= 6 %}
+    12
+  {% elif gap <= 12 %}
+    24
+  {% else %}
+    48
+  {% endif %}
+{% endif %}
+```
+
 Fällt Home Assistant während eines Aufenthalts aus, bleiben die letzten KNX-Werte stehen. Ein Phasenwechsel während des Ausfalls wird nach dem Neustart nachgezogen.
 
 ## Anwesenheit
