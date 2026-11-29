@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>beds24-ha-holidayhome</title>
+  <title>beds24-haussteuerung</title>
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f4f1ea;
+      --bg: #f3efe6;
       --ink: #1c1915;
       --muted: #5c564c;
       --line: #ddd4c6;
       --card: #fffdf8;
-      --accent: #3f5c4b;
+      --accent: #2f5344;
       --code: #efeae1;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #171512;
+        --bg: #161411;
         --ink: #f3efe6;
         --muted: #b7b0a4;
         --line: #3a342c;
@@ -34,27 +34,27 @@
       color: var(--ink);
       line-height: 1.55;
     }
-    header {
-      padding: 2.5rem 1.25rem 1rem;
+    header, nav, main {
       max-width: 46rem;
       margin: 0 auto;
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
     }
+    header { padding-top: 2.5rem; padding-bottom: 0.5rem; }
     header p { color: var(--muted); margin: 0.4rem 0 0; }
     nav {
-      max-width: 46rem;
-      margin: 0 auto;
-      padding: 0 1.25rem 1rem;
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem 1rem;
+      gap: 0.45rem 1rem;
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+      position: sticky;
+      top: 0;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
     }
     nav a { color: var(--accent); text-decoration: none; }
-    nav a:hover { text-decoration: underline; }
-    main {
-      max-width: 46rem;
-      margin: 0 auto 4rem;
-      padding: 0 1.25rem;
-    }
+    nav a:hover, nav a:focus { text-decoration: underline; }
+    main { padding-bottom: 4rem; }
     article {
       background: var(--card);
       border: 1px solid var(--line);
@@ -75,19 +75,33 @@
       background: var(--code);
       padding: 0.9rem 1rem;
       overflow-x: auto;
-      line-height: 1.4;
+      line-height: 1.45;
+      white-space: pre;
     }
     pre code { background: none; padding: 0; }
+    pre[data-lang]::before {
+      content: attr(data-lang);
+      display: block;
+      margin-bottom: 0.45rem;
+      color: var(--muted);
+      font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      font-size: 0.8rem;
+    }
     table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.95rem; }
-    th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 0.4rem 0.6rem 0.4rem 0; vertical-align: top; }
-    ul { padding-left: 1.2rem; }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      padding: 0.4rem 0.6rem 0.4rem 0;
+      vertical-align: top;
+    }
+    ul, ol { padding-left: 1.2rem; }
     .status { color: var(--muted); }
   </style>
 </head>
 <body>
   <header>
-    <h1>beds24-ha-holidayhome</h1>
-    <p>Architektur der Home-Assistant-Integration für Buchungen, Heizung und Zutritt.</p>
+    <h1>beds24-haussteuerung</h1>
+    <p>Dokumentation der Home-Assistant-Integration für Buchungen, Heizung und Zutritt.</p>
   </header>
   <nav id="nav"></nav>
   <main id="main"><p class="status">Dokumentation wird geladen.</p></main>
@@ -95,19 +109,32 @@
     const pages = [
       ["readme", "Überblick", "README.md"],
       ["architektur", "Architektur", "docs/architektur.md"],
-      ["datenmodell", "Datenmodell", "docs/datenmodell.md"],
-      ["abgleich", "Abgleich", "docs/abgleich.md"],
-      ["steuerung", "Steuerung", "docs/steuerung.md"],
+      ["datenmodell", "Konfigurierbares Modell", "docs/datenmodell.md"],
+      ["abgleich", "Kalenderabgleich", "docs/abgleich.md"],
+      ["steuerung", "Klima, Anwesenheit, Zutritt", "docs/steuerung.md"],
       ["qr", "QR-Code", "docs/qr-code.md"]
     ];
+
+    const anchors = {
+      "README.md": "#readme",
+      "docs/architektur.md": "#architektur",
+      "docs/datenmodell.md": "#datenmodell",
+      "docs/abgleich.md": "#abgleich",
+      "docs/steuerung.md": "#steuerung",
+      "docs/qr-code.md": "#qr"
+    };
 
     const nav = document.getElementById("nav");
     const main = document.getElementById("main");
 
     function el(tag, text) {
       const node = document.createElement(tag);
-      if (text) node.textContent = text;
+      if (text != null) node.textContent = text;
       return node;
+    }
+
+    function isBlock(line) {
+      return /^(#{1,6} |\||```|- |\d+\. )/.test(line);
     }
 
     function inline(parent, text) {
@@ -116,13 +143,16 @@
       for (const match of text.matchAll(pattern)) {
         if (match.index > last) parent.append(text.slice(last, match.index));
         const token = match[0];
-        if (token.startsWith("`")) parent.append(el("code", token.slice(1, -1)));
-        else if (token.startsWith("**")) parent.append(el("strong", token.slice(2, -2)));
-        else {
+        if (token.startsWith("`")) {
+          parent.append(el("code", token.slice(1, -1)));
+        } else if (token.startsWith("**")) {
+          parent.append(el("strong", token.slice(2, -2)));
+        } else {
           const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
           const a = el("a", link[1]);
           const href = link[2];
-          if (/^(https?:|docs\/|README\.md)/.test(href)) a.setAttribute("href", href);
+          if (anchors[href]) a.setAttribute("href", anchors[href]);
+          else if (/^(https?:|#)/.test(href)) a.setAttribute("href", href);
           parent.append(a);
         }
         last = match.index + token.length;
@@ -137,6 +167,7 @@
       while (i < lines.length) {
         const line = lines[i];
         if (line.startsWith("```")) {
+          const lang = line.slice(3).trim();
           const buf = [];
           i += 1;
           while (i < lines.length && !lines[i].startsWith("```")) {
@@ -144,6 +175,7 @@
             i += 1;
           }
           const pre = el("pre");
+          if (lang) pre.setAttribute("data-lang", lang);
           pre.append(el("code", buf.join("\n")));
           article.append(pre);
           i += 1;
@@ -152,7 +184,7 @@
         if (line.startsWith("|")) {
           const rows = [];
           while (i < lines.length && lines[i].startsWith("|")) {
-            if (!/^\|\s*-+/.test(lines[i])) {
+            if (!/^\|\s*:?-{3,}/.test(lines[i])) {
               rows.push(lines[i].split("|").slice(1, -1).map((cell) => cell.trim()));
             }
             i += 1;
@@ -165,12 +197,23 @@
               inline(cellNode, cell);
               tr.append(cellNode);
             });
-            table.append(tr);
+            if (index === 0) {
+              const head = el("thead");
+              head.append(tr);
+              table.append(head);
+            } else {
+              let body = table.querySelector("tbody");
+              if (!body) {
+                body = el("tbody");
+                table.append(body);
+              }
+              body.append(tr);
+            }
           });
           article.append(table);
           continue;
         }
-        const heading = /^(#{1,3}) /.exec(line);
+        const heading = /^(#{1,6}) /.exec(line);
         if (heading) {
           const node = el("h" + heading[1].length);
           inline(node, line.slice(heading[1].length + 1));
@@ -189,6 +232,17 @@
           article.append(list);
           continue;
         }
+        if (/^\d+\. /.test(line)) {
+          const list = el("ol");
+          while (i < lines.length && /^\d+\. /.test(lines[i])) {
+            const item = el("li");
+            inline(item, lines[i].replace(/^\d+\. /, ""));
+            list.append(item);
+            i += 1;
+          }
+          article.append(list);
+          continue;
+        }
         if (line.trim() === "") {
           i += 1;
           continue;
@@ -196,7 +250,7 @@
         const paragraph = el("p");
         const buf = [line];
         i += 1;
-        while (i < lines.length && lines[i].trim() !== "" && !/^(#{1,3} |\||```|- )/.test(lines[i])) {
+        while (i < lines.length && lines[i].trim() !== "" && !isBlock(lines[i])) {
           buf.push(lines[i]);
           i += 1;
         }
