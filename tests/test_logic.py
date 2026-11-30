@@ -350,6 +350,12 @@ def test_two_new_overlaps_keep_the_single_zone() -> None:
     assert [action.booking_id for action in access_actions(result.bookings, [])] == ["3"]
 
 
+def test_deleted_visitor_codes_count_as_missing() -> None:
+    assert _logic.visitor_missing("CODE_USER_WORKER_NOT_EXISTS")
+    assert _logic.visitor_missing("CODE_RESOURCE_NOT_FOUND")
+    assert not _logic.visitor_missing("CODE_PARAMS_INVALID")
+
+
 def test_every_info_code_is_kept_in_order() -> None:
     booking = confirmed(
         raw(

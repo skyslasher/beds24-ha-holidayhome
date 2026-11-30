@@ -347,6 +347,15 @@ def counts(booking: Booking) -> bool:
     return booking.applied and not booking.conflict
 
 
+def visitor_missing(code: object) -> bool:
+    """True when Access reports that the stored visitor was removed."""
+
+    return str(code or "").strip().casefold() in {
+        "code_resource_not_found",
+        "code_user_worker_not_exists",
+    }
+
+
 def visitor_desired(booking: Booking) -> bool:
     """True when this booking should have a visitor on the controller."""
 

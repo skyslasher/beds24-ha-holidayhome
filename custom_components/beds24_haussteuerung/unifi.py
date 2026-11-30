@@ -6,7 +6,7 @@ from typing import Any
 
 import aiohttp
 
-from .logic import resources_from_access
+from .logic import resources_from_access, visitor_missing
 
 
 class UnifiError(Exception):
@@ -181,7 +181,7 @@ class UnifiClient:
         except aiohttp.ClientError as err:
             raise UnifiError("connect", stop=True) from err
         code = payload.get("code") if isinstance(payload, dict) else None
-        if status == 404 or _missing(code):
+        if status == 404 or visitor_missing(code):
             raise UnifiNotFound()
         if status >= 400:
             raise UnifiError(str(code).split()[0] if code else str(status))
@@ -197,12 +197,6 @@ class UnifiClient:
             "accept": "application/json",
             "content-type": "application/json",
         }
-
-
-def _missing(code: object) -> bool:
-    """True when Access says this visitor no longer exists."""
-
-    return str(code or "").strip().casefold() == "code_resource_not_found"
 
 
 def _accepted(code: object) -> bool:

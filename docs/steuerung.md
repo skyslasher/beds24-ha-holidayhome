@@ -74,7 +74,7 @@ Der Token braucht `edit:visitor` und `view:credential`. Die Türressourcen komme
 | PIN leer und als privat gekennzeichnet | keinen Besucher anlegen |
 | PIN leer bei Gästen | nichts schreiben, einmalig melden, keine PIN erfinden |
 | Controller nicht erreichbar | Buchung speichern, Zutritt auf ausstehend setzen, später nachziehen |
-| in Access manuell gelöscht | neuen Besucher anlegen und die neue ID speichern |
+| in Access manuell gelöscht (`CODE_USER_WORKER_NOT_EXISTS` oder `CODE_RESOURCE_NOT_FOUND`) | neuen Besucher anlegen und die neue ID speichern |
 
 Ein fehlgeschlagener Schreibvorgang löscht keinen Besucher, der bereits gültig auf dem Controller steht.
 
