@@ -210,6 +210,13 @@ def test_new_update_unchanged_and_removed() -> None:
     assert same.events == ()
     assert access_actions(same.bookings, []) == []
 
+    renamed = type(original)(**{**original.__dict__, "guest_name": "Ada Lovelace"})
+    named = run(stored, [fetch("top", renamed)])
+    assert named.events[0]["type"] == "updated"
+    assert named.bookings[original.id].guest_name == "Ada Lovelace"
+    assert named.bookings[original.id].access_pending is True
+    assert named.bookings[original.id].visitor_id == "vis"
+
     shifted = confirmed(raw(departure="2026-08-09"))
     updated = run(stored, [fetch("top", shifted)])
     assert updated.events[0]["type"] == "updated"

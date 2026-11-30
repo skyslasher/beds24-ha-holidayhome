@@ -133,6 +133,18 @@ class UnifiClient:
         return body
 
     async def async_assign_pin(self, visitor_id: str, pin: str) -> None:
+        """Replace the PIN. An update of the visitor removes the previous one."""
+
+        await self._clear_pin(visitor_id)
+        try:
+            await self._put_pin(visitor_id, pin)
+        except UnifiPinError as err:
+            if err.status != "CODE_CREDS_PIN_CODE_CREDS_ALREADY_EXIST":
+                raise
+            await self._clear_pin(visitor_id)
+            await self._put_pin(visitor_id, pin)
+
+    async def _put_pin(self, visitor_id: str, pin: str) -> None:
         try:
             await self._json(
                 "PUT",
@@ -143,6 +155,13 @@ class UnifiClient:
             if err.stop or isinstance(err, (UnifiAuthError, UnifiNotFound)):
                 raise
             raise UnifiPinError(err.status) from err
+
+    async def _clear_pin(self, visitor_id: str) -> None:
+        try:
+            await self._json("DELETE", f"/api/v1/developer/visitors/{visitor_id}/pin_codes", None)
+        except UnifiError as err:
+            if err.stop or isinstance(err, UnifiAuthError):
+                raise
 
     async def async_visitor_exists(self, visitor_id: str) -> bool:
         try:
