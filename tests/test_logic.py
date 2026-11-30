@@ -100,6 +100,8 @@ def fetch(unit: str, *bookings: Booking, cancelled: tuple[str, ...] = (), ok: bo
                 arrivalTime=booking.window_start.strftime("%H:%M:%S"),
                 infoItems=_items_for(booking),
                 notes="privat" if booking.private else "",
+                firstName=booking.guest_name.split(" ", 1)[0] if booking.guest_name else "",
+                lastName=booking.guest_name.split(" ", 1)[1] if " " in booking.guest_name else "",
             ),
             unit,
             booking.room_id,
@@ -346,6 +348,39 @@ def test_two_new_overlaps_keep_the_single_zone() -> None:
     assert result.bookings["3"].applied is True
     assert result.bookings["4"].conflict is True
     assert [action.booking_id for action in access_actions(result.bookings, [])] == ["3"]
+
+
+def test_every_info_code_is_kept_in_order() -> None:
+    booking = confirmed(
+        raw(
+            infoItems=[
+                {"code": "PIN-Code", "text": "2468"},
+                {"code": " Anreise ", "text": " 15:00 "},
+                {"code": "", "text": "ohne Code"},
+                {"code": "Hinweis", "text": None},
+            ]
+        )
+    )
+    assert booking.info_items == (("PIN-Code", "2468"), ("Anreise", "15:00"), ("Hinweis", ""))
+    assert booking_from_dict(booking_to_dict(booking)).info_items == booking.info_items
+
+
+def test_guest_name_comes_from_the_booking_or_its_guests() -> None:
+    named = confirmed(raw(firstName="Ada", lastName="Lovelace"))
+    assert named.guest_name == "Ada Lovelace"
+    nested = confirmed(
+        raw(
+            firstName="",
+            lastName="",
+            bookingGuests={"guests": [{"firstName": "Grace", "lastName": "Hopper"}]},
+        )
+    )
+    assert nested.guest_name == "Grace Hopper"
+    assert _logic.visitor_name_parts("Ada", "10") == ("Ada", "10")
+    assert _logic.visitor_name_parts("Ada Lovelace", "10") == ("Ada", "Lovelace")
+    restored = booking_from_dict(booking_to_dict(named))
+    assert restored.guest_name == "Ada Lovelace"
+    assert content_checksum(named) == content_checksum(restored)
 
 
 def test_empty_pin_is_not_a_visitor() -> None:

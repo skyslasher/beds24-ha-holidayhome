@@ -47,9 +47,10 @@ from .logic import (
     presence_on,
     public_fields,
     reconcile,
+    visitor_name_parts,
 )
 from .store import LocalStore
-from .unifi import UnifiAuthError, UnifiClient, UnifiError, UnifiNotFound
+from .unifi import UnifiAuthError, UnifiClient, UnifiError, UnifiNotFound, UnifiPinError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,6 +76,7 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
         self._last_access: datetime | None = None
         self._reauth_started = False
         self._missing_units = False
+        self._pin_failures: dict[str, str] = {}
 
     @property
     def options(self) -> dict:
@@ -109,7 +111,7 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             await self.store.async_save()
         retry = timedelta(minutes=ACCESS_RETRY_MINUTES)
         access_due = self._last_access is None or now - self._last_access >= retry
-        if force or fetched or mapping_changed or (access_due and self._needs_access()):
+        if force or mapping_changed or (access_due and self._needs_access()):
             await self._access(options)
             self._last_access = now
         if await self._notify(options):
@@ -194,6 +196,12 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
                 self._start_reauth()
                 _LOGGER.warning("UniFi hat den Token abgelehnt (%s)", err.status)
                 return
+            except UnifiPinError as err:
+                self._pin_failures[action.booking_id] = err.status
+                if action.booking_id in self.store.bookings:
+                    current = self.store.bookings[action.booking_id]
+                    self.store.bookings[action.booking_id] = replace(current, access_pending=False)
+                await self.store.async_save()
             except UnifiError as err:
                 _LOGGER.warning(
                     "Zutritt %s für Buchung %s fehlgeschlagen (%s)",
@@ -236,25 +244,43 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             self.store.bookings[current.id] = current
             await self.store.async_save()
             await self._push(current, options)
-        current = self.store.bookings[booking.id]
-        self.store.bookings[booking.id] = replace(current, access_pending=False)
+        self._settle(booking.id)
+
+    def _settle(self, booking_id: str) -> None:
+        self._pin_failures.pop(booking_id, None)
+        current = self.store.bookings[booking_id]
+        self.store.bookings[booking_id] = replace(current, access_pending=False)
+
+    def _visit_window(self, booking) -> tuple[int, int]:
+        start = int(booking.window_start.timestamp())
+        end = int(booking.window_end.timestamp())
+        now = int(dt_util.utcnow().timestamp())
+        if start < now < end:
+            start = now
+        return start, end
 
     async def _create(self, booking, options: dict) -> str:
+        first_name, last_name = visitor_name_parts(booking.guest_name, booking.id)
+        start, end = self._visit_window(booking)
         return await self.unifi.async_create_visitor(
-            booking.id,
-            int(booking.window_start.timestamp()),
-            int(booking.window_end.timestamp()),
+            first_name,
+            last_name,
+            start,
+            end,
             doors_for(booking.unit_id, options["units"], options["doors"]),
         )
 
     async def _push(self, booking, options: dict) -> None:
         resources = doors_for(booking.unit_id, options["units"], options["doors"])
         assert booking.visitor_id is not None
+        first_name, last_name = visitor_name_parts(booking.guest_name, booking.id)
+        start, end = self._visit_window(booking)
         await self.unifi.async_update_visitor(
             booking.visitor_id,
-            booking.id,
-            int(booking.window_start.timestamp()),
-            int(booking.window_end.timestamp()),
+            first_name,
+            last_name,
+            start,
+            end,
             resources,
         )
         if booking.pin:
@@ -282,6 +308,13 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             "pin",
             pin_ids,
             "Für diese Buchungen liegt keine PIN vor: " + ", ".join(pin_ids) + ".",
+        )
+        rejected = sorted(self._pin_failures)
+        codes = ", ".join(sorted(set(self._pin_failures.values())))
+        changed |= self._notify_list(
+            "pin_rejected",
+            rejected,
+            "UniFi hat die PIN abgelehnt (" + codes + "): " + ", ".join(rejected) + ".",
         )
         changed |= self._notify_list(
             "conflict",

@@ -32,6 +32,10 @@ class UnifiNotFound(UnifiError):
         super().__init__("404", stop=False)
 
 
+class UnifiPinError(UnifiError):
+    """The visitor write succeeded and the PIN was rejected."""
+
+
 class UnifiClient:
     """Create, update, and remove visitors with a beds24 PIN."""
 
@@ -76,7 +80,8 @@ class UnifiClient:
 
     async def async_create_visitor(
         self,
-        booking_id: str,
+        first_name: str,
+        last_name: str,
         start: int,
         end: int,
         resources: list[dict],
@@ -84,14 +89,7 @@ class UnifiClient:
         payload = await self._json(
             "POST",
             "/api/v1/developer/visitors",
-            {
-                "first_name": "Buchung",
-                "last_name": booking_id,
-                "start_time": start,
-                "end_time": end,
-                "visit_reason": "Others",
-                "resources": resources,
-            },
+            self._visitor_body(first_name, last_name, start, end, resources),
         )
         data = payload.get("data")
         if isinstance(data, dict) and data.get("id"):
@@ -103,7 +101,8 @@ class UnifiClient:
     async def async_update_visitor(
         self,
         visitor_id: str,
-        booking_id: str,
+        first_name: str,
+        last_name: str,
         start: int,
         end: int,
         resources: list[dict],
@@ -111,22 +110,39 @@ class UnifiClient:
         await self._json(
             "PUT",
             f"/api/v1/developer/visitors/{visitor_id}",
-            {
-                "first_name": "Buchung",
-                "last_name": booking_id,
-                "start_time": start,
-                "end_time": end,
-                "visit_reason": "Others",
-                "resources": resources,
-            },
+            self._visitor_body(first_name, last_name, start, end, resources),
         )
 
+    def _visitor_body(
+        self,
+        first_name: str,
+        last_name: str,
+        start: int,
+        end: int,
+        resources: list[dict],
+    ) -> dict:
+        body = {
+            "first_name": first_name,
+            "last_name": last_name,
+            "start_time": start,
+            "end_time": end,
+            "visit_reason": "Others",
+        }
+        if resources:
+            body["resources"] = resources
+        return body
+
     async def async_assign_pin(self, visitor_id: str, pin: str) -> None:
-        await self._json(
-            "PUT",
-            f"/api/v1/developer/visitors/{visitor_id}/pin_codes",
-            {"pin_code": pin},
-        )
+        try:
+            await self._json(
+                "PUT",
+                f"/api/v1/developer/visitors/{visitor_id}/pin_codes",
+                {"pin_code": pin},
+            )
+        except UnifiError as err:
+            if err.stop or isinstance(err, (UnifiAuthError, UnifiNotFound)):
+                raise
+            raise UnifiPinError(err.status) from err
 
     async def async_delete_visitor(self, visitor_id: str) -> None:
         await self._json("DELETE", f"/api/v1/developer/visitors/{visitor_id}?is_force=true", None)
@@ -156,18 +172,21 @@ class UnifiClient:
                 status = response.status
                 if status in (401, 403):
                     raise UnifiAuthError(str(status))
-                if status == 404:
-                    raise UnifiNotFound()
                 try:
                     payload: Any = await response.json(content_type=None)
                 except (aiohttp.ContentTypeError, ValueError) as err:
+                    if status == 404:
+                        raise UnifiNotFound() from err
                     raise UnifiError(str(status) if status else "json") from err
         except aiohttp.ClientError as err:
             raise UnifiError("connect", stop=True) from err
+        code = payload.get("code") if isinstance(payload, dict) else None
+        if status == 404 or _missing(code):
+            raise UnifiNotFound()
         if status >= 400:
-            raise UnifiError(str(status))
-        if isinstance(payload, dict) and payload.get("code") not in (None, "SUCCESS", 0, "0"):
-            raise UnifiError("code")
+            raise UnifiError(str(code).split()[0] if code else str(status))
+        if isinstance(payload, dict) and not _accepted(code):
+            raise UnifiError(str(code or "code").split()[0])
         if not isinstance(payload, dict):
             raise UnifiError("shape")
         return payload
@@ -178,3 +197,15 @@ class UnifiClient:
             "accept": "application/json",
             "content-type": "application/json",
         }
+
+
+def _missing(code: object) -> bool:
+    """True when Access says this visitor no longer exists."""
+
+    return str(code or "").strip().casefold() == "code_resource_not_found"
+
+
+def _accepted(code: object) -> bool:
+    if code is None or code in (0, 1, "0", "1"):
+        return True
+    return str(code).strip().casefold() in {"success", "code_success"}

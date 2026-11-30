@@ -65,8 +65,10 @@ class Booking:
     window_start: datetime
     window_end: datetime
     pin: str = ""
+    guest_name: str = ""
     private: bool = False
     features: dict[str, str] = field(default_factory=dict)
+    info_items: tuple[tuple[str, str], ...] = ()
     visitor_id: str | None = None
     access_pending: bool = False
     applied: bool = True
@@ -188,6 +190,33 @@ def rooms_from_properties(payload: object) -> list[dict]:
     return rooms
 
 
+def info_pairs(items: object) -> tuple[tuple[str, str], ...]:
+    """Every info code and its text, in the order beds24 returned them."""
+
+    if not isinstance(items, list):
+        return ()
+    pairs: list[tuple[str, str]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        code = str(item.get("code") or "").strip()
+        if not code:
+            continue
+        text = item.get("text")
+        pairs.append((code, "" if text is None else str(text).strip()))
+    return tuple(pairs)
+
+
+def _stored_info_items(raw: object) -> tuple[tuple[str, str], ...]:
+    if not isinstance(raw, list):
+        return ()
+    return tuple(
+        (str(item.get("code") or "").strip(), str(item.get("text") or ""))
+        for item in raw
+        if isinstance(item, dict) and str(item.get("code") or "").strip()
+    )
+
+
 def info_text(items: object, code: str) -> str | None:
     """Return the text of an info item. Matching ignores the code's case."""
 
@@ -215,6 +244,7 @@ def content_checksum(booking: Booking) -> str:
         "window_start": booking.window_start.isoformat(),
         "window_end": booking.window_end.isoformat(),
         "pin": booking.pin,
+        "guest_name": booking.guest_name,
         "private": booking.private,
         "features": booking.features,
     }
@@ -233,6 +263,7 @@ def public_fields(booking: Booking) -> dict:
         "window_end": booking.window_end.isoformat(),
         "counts": counts(booking),
         "has_pin": bool(booking.pin),
+        "guest_name": booking.guest_name,
         "private": booking.private,
         "features": dict(booking.features),
         "conflict": booking.conflict,
@@ -246,6 +277,7 @@ def booking_to_dict(booking: Booking) -> dict:
     data.update(
         {
             "pin": booking.pin,
+            "info_items": [{"code": code, "text": text} for code, text in booking.info_items],
             "visitor_id": booking.visitor_id,
             "access_pending": booking.access_pending,
             "applied": booking.applied,
@@ -264,13 +296,49 @@ def booking_from_dict(data: dict) -> Booking:
         window_start=datetime.fromisoformat(data["window_start"]),
         window_end=datetime.fromisoformat(data["window_end"]),
         pin=str(data.get("pin") or ""),
+        guest_name=str(data.get("guest_name") or ""),
         private=bool(data.get("private")),
         features={str(key): str(value) for key, value in (data.get("features") or {}).items()},
+        info_items=_stored_info_items(data.get("info_items")),
         visitor_id=data.get("visitor_id") or None,
         access_pending=bool(data.get("access_pending")),
         applied=bool(data.get("applied", True)),
         conflict=bool(data.get("conflict")),
     )
+
+
+def guest_name_from(raw: dict) -> str:
+    """Guest name from the booking, then from the first listed additional guest."""
+
+    name = _join_name(raw.get("firstName"), raw.get("lastName"))
+    if name:
+        return name
+    guests = raw.get("bookingGuests")
+    rows = guests.get("guests") if isinstance(guests, dict) else guests
+    if not isinstance(rows, list):
+        return ""
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = _join_name(row.get("firstName"), row.get("lastName"))
+        if name:
+            return name
+    return ""
+
+
+def visitor_name_parts(guest_name: str, booking_id: str) -> tuple[str, str]:
+    """UniFi requires both names. A missing surname keeps the booking number."""
+
+    parts = guest_name.split()
+    if not parts:
+        return "Buchung", booking_id
+    if len(parts) == 1:
+        return parts[0], booking_id
+    return parts[0], " ".join(parts[1:])
+
+
+def _join_name(first: object, last: object) -> str:
+    return " ".join(part for part in (str(first or "").strip(), str(last or "").strip()) if part)
 
 
 def counts(booking: Booking) -> bool:
@@ -340,6 +408,8 @@ def normalize_booking(
         window_start=start,
         window_end=end,
         pin=pin or "",
+        guest_name=guest_name_from(raw),
+        info_items=info_pairs(items),
         private=_is_private(notes, items, settings),
         features=_features(notes, items, settings),
     )

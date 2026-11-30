@@ -49,14 +49,15 @@ class UnitCalendar(CoordinatorEntity, CalendarEntity):
         rows = (self.coordinator.data or {}).get("units", {}).get(self._unit_id, {}).get("bookings", [])
         events = []
         for row in rows:
-            summary = f"Buchung {row['booking_id']}"
+            summary = row.get("guest_name") or f"Buchung {row['booking_id']}"
             if row.get("conflict"):
                 summary += ", Konflikt"
-            lines = []
+            lines = [f"Buchung {row['booking_id']}"]
             if row.get("private"):
                 lines.append("Privat")
             for name, value in (row.get("features") or {}).items():
                 lines.append(f"{name}: {value}")
+            lines.extend(self._info_lines(row["booking_id"]))
             events.append(
                 CalendarEvent(
                     summary=summary,
@@ -66,3 +67,9 @@ class UnitCalendar(CoordinatorEntity, CalendarEntity):
                 )
             )
         return events
+
+    def _info_lines(self, booking_id: str) -> list[str]:
+        booking = self.coordinator.store.bookings.get(str(booking_id))
+        if booking is None:
+            return []
+        return [f"{code}: {text}" if text else code for code, text in booking.info_items]

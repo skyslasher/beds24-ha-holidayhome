@@ -58,7 +58,9 @@ Jedes konfigurierte Anwesenheitssignal ist ein binärer Sensor. Es gilt tageweis
 
 ## Zutritt
 
-Der Besucher wird auf dem UniFi-Access-Controller angelegt, mit PIN, wirksamem Zeitfenster und den Türen seiner Einheit. Home Assistant speichert die Zuordnung von Buchungsnummer zu Besucher-ID. Die Tür prüft das Fenster danach ohne Home Assistant.
+Der Kalender einer Einheit zeigt den Gastnamen aus `firstName` und `lastName`. Fehlt er, steht dort die Buchungsnummer. Die Beschreibung des Eintrags enthält jeden Info-Code der Buchung mit seinem Text. Das Protokoll bleibt ohne diese Texte.
+
+Der Besucher wird auf dem UniFi-Access-Controller angelegt, mit dem Gastnamen, der PIN, dem wirksamen Zeitfenster und den Türen seiner Einheit. Hat der Aufenthalt schon begonnen, beginnt das Fenster beim Controller ab jetzt. Ohne passende Tür wird der Besucher ohne Türzuordnung angelegt. Home Assistant speichert die Zuordnung von Buchungsnummer zu Besucher-ID. Die Tür prüft das Fenster danach ohne Home Assistant.
 
 Der Token braucht `edit:visitor` und `view:credential`. Die Türressourcen kommen aus der Konfiguration.
 
@@ -72,6 +74,7 @@ Der Token braucht `edit:visitor` und `view:credential`. Die Türressourcen komme
 | PIN leer und als privat gekennzeichnet | keinen Besucher anlegen |
 | PIN leer bei Gästen | nichts schreiben, einmalig melden, keine PIN erfinden |
 | Controller nicht erreichbar | Buchung speichern, Zutritt auf ausstehend setzen, später nachziehen |
+| in Access manuell gelöscht | neuen Besucher anlegen und die neue ID speichern |
 
 Ein fehlgeschlagener Schreibvorgang löscht keinen Besucher, der bereits gültig auf dem Controller steht.
 
