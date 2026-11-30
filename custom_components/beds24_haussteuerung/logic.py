@@ -613,7 +613,7 @@ def doors_for(unit_id: str, units: list[dict], doors: list[dict]) -> list[dict]:
 def mapping_fingerprint(units: list, doors: list) -> str:
     """Hash of the configuration that decides a visitor's doors."""
 
-    payload = {"revision": 2, "units": units, "doors": doors}
+    payload = {"revision": 3, "units": units, "doors": doors}
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(raw.encode()).hexdigest()
 
