@@ -28,13 +28,13 @@
           "info_pin": "Info-Code der PIN",
           "info_arrival": "Info-Code der Anreisezeit",
           "info_departure": "Info-Code der Abreisezeit",
-          "private_notes": "Prüfworte für Privatnutzung in der Notiz",
+          "private_words": "Prüfworte in der Notiz",
           "private_case_sensitive": "Groß- und Kleinschreibung beachten",
           "private_info_code": "Info-Code für Privatnutzung",
           "include_black": "Blindbuchungen wie bestätigte Buchungen behandeln"
         },
         "data_description": {
-          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes.",
+          "private_words": "Wort eintippen und hinzufügen. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes.",
           "private_info_code": "Vorhandensein genügt. Der Text dieses Codes wird nicht geprüft."
         }
       },
@@ -105,13 +105,13 @@
           "info_pin": "Info-Code der PIN",
           "info_arrival": "Info-Code der Anreisezeit",
           "info_departure": "Info-Code der Abreisezeit",
-          "private_notes": "Prüfworte für Privatnutzung in der Notiz",
+          "private_words": "Prüfworte in der Notiz",
           "private_case_sensitive": "Groß- und Kleinschreibung beachten",
           "private_info_code": "Info-Code für Privatnutzung",
           "include_black": "Blindbuchungen wie bestätigte Buchungen behandeln"
         },
         "data_description": {
-          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes.",
+          "private_words": "Wort eintippen und hinzufügen. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes.",
           "private_info_code": "Vorhandensein genügt. Der Text dieses Codes wird nicht geprüft."
         }
       },

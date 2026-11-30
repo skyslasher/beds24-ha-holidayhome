@@ -50,8 +50,8 @@ class NormalizeSettings:
     departure_code: str
     default_arrival: time
     default_departure: time
-    private_notes: str
     private_code: str
+    private_words: tuple[str, ...] = ()
     private_case_sensitive: bool = False
     include_black: bool = False
     features: tuple[FeatureSpec, ...] = ()
@@ -712,8 +712,7 @@ def info_code_present(items: object, code: str) -> bool:
 
 
 def _is_private(notes: str, items: list, settings: NormalizeSettings) -> bool:
-    words = private_words(settings.private_notes)
-    if any(_contains(notes, word, case_sensitive=settings.private_case_sensitive) for word in words):
+    if any(_contains(notes, word, case_sensitive=settings.private_case_sensitive) for word in settings.private_words):
         return True
     return info_code_present(items, settings.private_code)
 

@@ -28,13 +28,13 @@
           "info_pin": "Info code for the PIN",
           "info_arrival": "Info code for the arrival time",
           "info_departure": "Info code for the departure time",
-          "private_notes": "Private-use words in the notes",
+          "private_words": "Private-use words in the notes",
           "private_case_sensitive": "Match case",
           "private_info_code": "Info code for private use",
           "include_black": "Treat black bookings as confirmed"
         },
         "data_description": {
-          "private_notes": "One word per line. One match in the notes is enough, including inside a longer word.",
+          "private_words": "Type a word and add it. One match in the notes is enough, including inside a longer word.",
           "private_info_code": "Presence is enough. The text of this code is not checked."
         }
       },
@@ -105,13 +105,13 @@
           "info_pin": "Info code for the PIN",
           "info_arrival": "Info code for the arrival time",
           "info_departure": "Info code for the departure time",
-          "private_notes": "Private-use words in the notes",
+          "private_words": "Private-use words in the notes",
           "private_case_sensitive": "Match case",
           "private_info_code": "Info code for private use",
           "include_black": "Treat black bookings as confirmed"
         },
         "data_description": {
-          "private_notes": "One word per line. One match in the notes is enough, including inside a longer word.",
+          "private_words": "Type a word and add it. One match in the notes is enough, including inside a longer word.",
           "private_info_code": "Presence is enough. The text of this code is not checked."
         }
       },

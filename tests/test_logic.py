@@ -59,7 +59,7 @@ def settings(**overrides) -> NormalizeSettings:
         "departure_code": "CHECKOUT",
         "default_arrival": time(15, 0),
         "default_departure": time(10, 0),
-        "private_notes": "privat",
+        "private_words": ("privat",),
         "private_code": "PRIVAT",
         "features": (),
     }
@@ -174,19 +174,19 @@ def test_black_bookings_count_only_when_configured() -> None:
 
 
 def test_private_words_match_any_and_honor_case() -> None:
-    loose = settings(private_notes="eigentum\nfamilie", private_code="")
+    loose = settings(private_words=("eigentum", "familie"), private_code="")
     family = normalize_booking(raw(notes="Familienbesuch"), "top", "1", loose)
     guest = normalize_booking(raw(notes="Gast"), "top", "1", loose)
     assert family is not None and family.booking is not None and family.booking.private is True
     assert guest is not None and guest.booking is not None and guest.booking.private is False
 
-    strict = settings(private_notes="Privat", private_code="", private_case_sensitive=True)
+    strict = settings(private_words=("Privat",), private_code="", private_case_sensitive=True)
     lower = normalize_booking(raw(notes="privat"), "top", "1", strict)
     exact = normalize_booking(raw(notes="Privatbuchung"), "top", "1", strict)
     assert lower is not None and lower.booking is not None and lower.booking.private is False
     assert exact is not None and exact.booking is not None and exact.booking.private is True
 
-    flagged = settings(private_notes="", private_code="PRIVAT")
+    flagged = settings(private_words=(), private_code="PRIVAT")
     present = normalize_booking(
         raw(notes="", infoItems=[{"code": "privat", "text": "ja"}]),
         "top",

@@ -263,6 +263,19 @@ class Beds24ConfigFlow(ConfigFlow, domain=DOMAIN):
         return None
 
 
+def _word_list(words: list[str]) -> selector.SelectSelector:
+    """A list the user extends by typing another word."""
+
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[{"value": word, "label": word} for word in words],
+            multiple=True,
+            custom_value=True,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+
+
 def _times_schema(current: dict | None = None) -> vol.Schema:
     current = normalize_options(current)
     return vol.Schema(
@@ -277,12 +290,12 @@ def _times_schema(current: dict | None = None) -> vol.Schema:
             vol.Optional("info_pin", default=current["info_pin"]): str,
             vol.Optional("info_arrival", default=current["info_arrival"]): str,
             vol.Optional("info_departure", default=current["info_departure"]): str,
-            vol.Optional("private_notes", default=current["private_notes"]): selector.TextSelector(
-                selector.TextSelectorConfig(multiline=True)
-            ),
-            vol.Optional("private_case_sensitive", default=current["private_case_sensitive"]): bool,
+            vol.Optional("private_words", default=current["private_words"]): _word_list(current["private_words"]),
+            vol.Optional(
+                "private_case_sensitive", default=current["private_case_sensitive"]
+            ): selector.BooleanSelector(),
             vol.Optional("private_info_code", default=current["private_info_code"]): str,
-            vol.Optional("include_black", default=current["include_black"]): bool,
+            vol.Optional("include_black", default=current["include_black"]): selector.BooleanSelector(),
         }
     )
 

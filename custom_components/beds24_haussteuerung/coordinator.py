@@ -435,7 +435,7 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             departure_code=str(options.get("info_departure") or ""),
             default_arrival=parse_clock(options.get("default_arrival")) or time(15, 0),
             default_departure=parse_clock(options.get("default_departure")) or time(10, 0),
-            private_notes=str(options.get("private_notes") or ""),
+            private_words=tuple(options.get("private_words") or []),
             private_case_sensitive=bool(options.get("private_case_sensitive")),
             private_code=str(options.get("private_info_code") or ""),
             include_black=bool(options.get("include_black")),
