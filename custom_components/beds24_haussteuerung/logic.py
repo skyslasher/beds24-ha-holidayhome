@@ -695,13 +695,23 @@ def _contains(haystack: str, word: str, *, case_sensitive: bool) -> bool:
     return word.casefold() in haystack.casefold()
 
 
+def info_code_present(items: object, code: str) -> bool:
+    """True when the info code exists. The text is irrelevant."""
+
+    if not code or not isinstance(items, list):
+        return False
+    wanted = code.strip().casefold()
+    return any(
+        isinstance(item, dict) and str(item.get("code") or "").strip().casefold() == wanted
+        for item in items
+    )
+
+
 def _is_private(notes: str, items: list, settings: NormalizeSettings) -> bool:
     words = private_words(settings.private_notes)
     if any(_contains(notes, word, case_sensitive=settings.private_case_sensitive) for word in words):
         return True
-    if settings.private_code and info_text(items, settings.private_code):
-        return True
-    return False
+    return info_code_present(items, settings.private_code)
 
 
 def _features(notes: str, items: list, settings: NormalizeSettings) -> dict[str, str]:

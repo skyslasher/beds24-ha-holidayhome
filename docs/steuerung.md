@@ -74,6 +74,8 @@ Der Token braucht `edit:visitor` und `view:credential`. Die Türressourcen komme
 | storniert oder gelöscht | diesen Besucher entfernen |
 | unverändert | keine Anfrage |
 | PIN leer und als privat gekennzeichnet | keinen Besucher anlegen |
+
+Privat wird bei jedem Abruf neu bestimmt. Zuerst zählen die Prüfworte in der Notiz. Danach genügt das Vorhandensein des konfigurierten Info-Codes, auch ohne Text. Sein Inhalt wird nicht mit den Prüfwörtern verglichen.
 | PIN leer bei Gästen | nichts schreiben, einmalig melden, keine PIN erfinden |
 | Controller nicht erreichbar | Buchung speichern, Zutritt auf ausstehend setzen, später nachziehen |
 | in Access manuell gelöscht | beim nächsten Fünf-Minuten-Lauf neu anlegen |

@@ -33,7 +33,8 @@
           "private_info_code": "Info-Code für Privatnutzung"
         },
         "data_description": {
-          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes."
+          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes.",
+          "private_info_code": "Vorhandensein genügt. Der Text dieses Codes wird nicht geprüft."
         }
       },
       "reconfigure": {
@@ -108,7 +109,8 @@
           "private_info_code": "Info-Code für Privatnutzung"
         },
         "data_description": {
-          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes."
+          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes.",
+          "private_info_code": "Vorhandensein genügt. Der Text dieses Codes wird nicht geprüft."
         }
       },
       "zones": {"title": "Zonen", "data": {"action": "Aktion", "item": "Eintrag"}},

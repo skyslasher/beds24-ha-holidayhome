@@ -192,8 +192,10 @@ def test_private_words_match_any_and_honor_case() -> None:
         "1",
         flagged,
     )
+    missing = normalize_booking(raw(notes="", infoItems=[]), "top", "1", flagged)
     assert present is not None and present.booking is not None and present.booking.private is True
-    assert blank is not None and blank.booking is not None and blank.booking.private is False
+    assert blank is not None and blank.booking is not None and blank.booking.private is True
+    assert missing is not None and missing.booking is not None and missing.booking.private is False
 
 
 def test_private_marker_and_feature_do_not_copy_the_pin() -> None:

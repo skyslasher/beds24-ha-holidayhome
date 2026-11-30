@@ -33,7 +33,8 @@
           "private_info_code": "Info code for private use"
         },
         "data_description": {
-          "private_notes": "One word per line. One match in the notes is enough, including inside a longer word."
+          "private_notes": "One word per line. One match in the notes is enough, including inside a longer word.",
+          "private_info_code": "Presence is enough. The text of this code is not checked."
         }
       },
       "reconfigure": {
@@ -108,7 +109,8 @@
           "private_info_code": "Info code for private use"
         },
         "data_description": {
-          "private_notes": "One word per line. One match in the notes is enough, including inside a longer word."
+          "private_notes": "One word per line. One match in the notes is enough, including inside a longer word.",
+          "private_info_code": "Presence is enough. The text of this code is not checked."
         }
       },
       "zones": {"title": "Zones", "data": {"action": "Action", "item": "Entry"}},
