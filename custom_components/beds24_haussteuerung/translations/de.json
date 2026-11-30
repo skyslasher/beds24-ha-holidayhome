@@ -29,6 +29,7 @@
           "info_arrival": "Info-Code der Anreisezeit",
           "info_departure": "Info-Code der Abreisezeit",
           "private_words": "Prüfworte in der Notiz",
+          "Prüfworte in der Notiz": "Prüfworte in der Notiz",
           "private_case_sensitive": "Groß- und Kleinschreibung beachten",
           "private_info_code": "Info-Code für Privatnutzung",
           "include_black": "Blindbuchungen wie bestätigte Buchungen behandeln"
@@ -107,6 +108,7 @@
           "info_arrival": "Info-Code der Anreisezeit",
           "info_departure": "Info-Code der Abreisezeit",
           "private_words": "Prüfworte in der Notiz",
+          "Prüfworte in der Notiz": "Prüfworte in der Notiz",
           "private_case_sensitive": "Groß- und Kleinschreibung beachten",
           "private_info_code": "Info-Code für Privatnutzung",
           "include_black": "Blindbuchungen wie bestätigte Buchungen behandeln"
