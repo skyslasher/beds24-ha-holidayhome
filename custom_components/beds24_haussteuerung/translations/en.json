@@ -30,7 +30,8 @@
           "info_departure": "Info code for the departure time",
           "private_notes": "Private-use words in the notes",
           "private_case_sensitive": "Match case",
-          "private_info_code": "Info code for private use"
+          "private_info_code": "Info code for private use",
+          "include_black": "Treat black bookings as confirmed"
         },
         "data_description": {
           "private_notes": "One word per line. One match in the notes is enough, including inside a longer word.",
@@ -106,7 +107,8 @@
           "info_departure": "Info code for the departure time",
           "private_notes": "Private-use words in the notes",
           "private_case_sensitive": "Match case",
-          "private_info_code": "Info code for private use"
+          "private_info_code": "Info code for private use",
+          "include_black": "Treat black bookings as confirmed"
         },
         "data_description": {
           "private_notes": "One word per line. One match in the notes is enough, including inside a longer word.",

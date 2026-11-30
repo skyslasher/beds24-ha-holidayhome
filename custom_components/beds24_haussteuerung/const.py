@@ -27,6 +27,7 @@ DEFAULT_OPTIONS: dict = {
     "private_notes": "",
     "private_case_sensitive": False,
     "private_info_code": "",
+    "include_black": False,
     "zones": [],
     "units": [],
     "doors": [],

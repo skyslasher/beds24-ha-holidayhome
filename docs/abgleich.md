@@ -2,7 +2,7 @@
 
 ## Quelle
 
-Die Integration liest Buchungen über `GET /bookings` der API V2, mit `includeInfoItems=true`. Der Token braucht `read:bookings` und `read:bookings-personal`. Bestätigte und stornierte Buchungen werden gemeinsam gelesen. Stornierte liefert die API nur, wenn der Abruf sie ausdrücklich einschließt.
+Die Integration liest Buchungen über `GET /bookings` der API V2, mit `includeInfoItems=true`. Der Token braucht `read:bookings` und `read:bookings-personal`. Bestätigte und stornierte Buchungen werden gemeinsam gelesen. Stornierte liefert die API nur, wenn der Abruf sie ausdrücklich einschließt. Blindbuchungen, Status `black`, bleiben außen vor, bis die Option sie wie bestätigte Buchungen behandelt. Dann gelten Notiz, Info-Code, Kalender, Phasen, Anwesenheit und Zutritt unverändert.
 
 Der iCal-Export ist keine Quelle. Seine UID hat die Form `{Anreisezeitpunkt}-b{Buchungsnummer}@beds24.com`. Der führende Zeitpunkt kann sich ändern, wenn die Anreise verschoben wird. Stabil ist die Buchungsnummer im Feld `id`. Dieselbe Nummer bleibt beim Wechsel der Einheit und bei einer geänderten Uhrzeit erhalten.
 

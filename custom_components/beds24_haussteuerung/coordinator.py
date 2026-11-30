@@ -133,7 +133,12 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
                 fetches.append(UnitFetch(unit["id"], False))
                 continue
             try:
-                rows = await self.beds.async_fetch_room(str(unit["room_id"]), start.isoformat(), end.isoformat())
+                rows = await self.beds.async_fetch_room(
+                    str(unit["room_id"]),
+                    start.isoformat(),
+                    end.isoformat(),
+                    include_black=bool(options.get("include_black")),
+                )
                 items = []
                 for row in rows:
                     item = normalize_booking(row, unit["id"], str(unit["room_id"]), settings)
@@ -433,6 +438,7 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             private_notes=str(options.get("private_notes") or ""),
             private_case_sensitive=bool(options.get("private_case_sensitive")),
             private_code=str(options.get("private_info_code") or ""),
+            include_black=bool(options.get("include_black")),
             features=features,
         )
 

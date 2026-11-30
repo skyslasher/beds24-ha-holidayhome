@@ -63,21 +63,29 @@ class Beds24Client:
             page += 1
         raise Beds24ResponseError("pages")
 
-    async def async_fetch_room(self, room_id: str, departure_from: str, arrival_to: str) -> list[dict]:
+    async def async_fetch_room(
+        self,
+        room_id: str,
+        departure_from: str,
+        arrival_to: str,
+        *,
+        include_black: bool = False,
+    ) -> list[dict]:
         """Return every page for one room, including cancelled bookings."""
 
+        statuses = ("confirmed", "new", "cancelled") + (("black",) if include_black else ())
         try:
             return await self._collect(
                 room_id,
                 departure_from,
                 arrival_to,
-                ("confirmed", "new", "cancelled"),
+                statuses,
             )
         except Beds24ResponseError as err:
             if err.status != "400":
                 raise
         merged: dict[str, dict] = {}
-        for status in ("confirmed", "new", "cancelled"):
+        for status in statuses:
             for row in await self._collect(room_id, departure_from, arrival_to, (status,)):
                 merged[str(row["id"])] = row
         return list(merged.values())

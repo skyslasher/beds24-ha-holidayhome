@@ -53,6 +53,7 @@ class NormalizeSettings:
     private_notes: str
     private_code: str
     private_case_sensitive: bool = False
+    include_black: bool = False
     features: tuple[FeatureSpec, ...] = ()
 
 
@@ -383,9 +384,12 @@ def normalize_booking(
     booking_id = str(raw["id"])
     if status == "cancelled":
         return FetchItem(booking_id, "cancelled")
-    if status in IGNORED_STATES:
+    counted = set(CONFIRMED_STATES)
+    if settings.include_black:
+        counted.add("black")
+    if status in IGNORED_STATES and status not in counted:
         return None
-    if status not in CONFIRMED_STATES:
+    if status not in counted:
         raise NormalizeError("status")
     items = raw.get("infoItems", [])
     if items is None:

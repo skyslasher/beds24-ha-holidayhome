@@ -166,6 +166,13 @@ def test_window_falls_back_to_arrival_time_and_defaults() -> None:
     assert fallback.window_start.timetz().replace(tzinfo=None) == time(15, 0)
 
 
+def test_black_bookings_count_only_when_configured() -> None:
+    row = raw(status="black")
+    assert normalize_booking(row, "top", "1", settings()) is None
+    kept = normalize_booking(row, "top", "1", settings(include_black=True))
+    assert kept is not None and kept.status == "confirmed" and kept.booking is not None
+
+
 def test_private_words_match_any_and_honor_case() -> None:
     loose = settings(private_notes="eigentum\nfamilie", private_code="")
     family = normalize_booking(raw(notes="Familienbesuch"), "top", "1", loose)

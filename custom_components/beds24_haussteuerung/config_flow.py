@@ -282,6 +282,7 @@ def _times_schema(current: dict | None = None) -> vol.Schema:
             ),
             vol.Optional("private_case_sensitive", default=current["private_case_sensitive"]): bool,
             vol.Optional("private_info_code", default=current["private_info_code"]): str,
+            vol.Optional("include_black", default=current["include_black"]): bool,
         }
     )
 
