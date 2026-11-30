@@ -582,11 +582,21 @@ def resources_from_access(doors: object, groups: object, topology: object = None
     for item in doors if isinstance(doors, list) else []:
         add(item, "door")
     for item in groups if isinstance(groups, list) else []:
+        if _building_group(item):
+            continue
         add(item, "door_group")
     for item in topology if isinstance(topology, list) else []:
-        if isinstance(item, dict) and str(item.get("type") or "") in ("building", "access", "door_group"):
+        if _building_group(item):
+            continue
+        if isinstance(item, dict) and str(item.get("type") or "") in ("access", "door_group"):
             add(item, "door_group")
     return resources
+
+
+def _building_group(item: object) -> bool:
+    """The building group is UniFi's 'all doors' location."""
+
+    return isinstance(item, dict) and str(item.get("type") or "") == "building"
 
 
 def doors_for(unit_id: str, units: list[dict], doors: list[dict]) -> list[dict]:
@@ -603,7 +613,7 @@ def doors_for(unit_id: str, units: list[dict], doors: list[dict]) -> list[dict]:
 def mapping_fingerprint(units: list, doors: list) -> str:
     """Hash of the configuration that decides a visitor's doors."""
 
-    payload = {"units": units, "doors": doors}
+    payload = {"revision": 2, "units": units, "doors": doors}
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(raw.encode()).hexdigest()
 

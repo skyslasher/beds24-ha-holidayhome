@@ -60,7 +60,9 @@ Jedes konfigurierte Anwesenheitssignal ist ein binärer Sensor. Es gilt tageweis
 
 Der Kalender einer Einheit zeigt den Gastnamen aus `firstName` und `lastName`. Fehlt er, steht dort die Buchungsnummer. Die Beschreibung des Eintrags enthält jeden Info-Code der Buchung mit seinem Text. Das Protokoll bleibt ohne diese Texte.
 
-Der Besucher wird auf dem UniFi-Access-Controller angelegt, mit dem Gastnamen, der PIN, dem wirksamen Zeitfenster und den Türen seiner Einheit. Hat der Aufenthalt schon begonnen, beginnt das Fenster beim Controller ab jetzt. Ohne passende Tür wird der Besucher ohne Türzuordnung angelegt. Home Assistant speichert die Zuordnung von Buchungsnummer zu Besucher-ID. Die Tür prüft das Fenster danach ohne Home Assistant.
+Der Besucher wird auf dem UniFi-Access-Controller angelegt, mit dem Gastnamen, der PIN, dem wirksamen Zeitfenster und den Türen seiner Einheit. Hat der Aufenthalt schon begonnen, beginnt das Fenster beim Controller ab jetzt. Ohne passende Tür wird kein Besucher angelegt: UniFi würde sonst alle Standorte freigeben. Die Türgruppe „Alle Türen“ (Typ building) wird nicht angeboten, weil sie genau diese Freigabe ist. Home Assistant speichert die Zuordnung von Buchungsnummer zu Besucher-ID. Die Tür prüft das Fenster danach ohne Home Assistant.
+
+Buchungen liest die Integration im Abrufintervall, Vorgabe 15 Minuten, einstellbar von 1 bis 1440 unter Konfigurieren bei den Zeiten. Pro Einheit entsteht dabei ein Abruf. UniFi wird nicht in diesem Takt beschrieben. Ausstehende Besucher und manuell gelöschte Besucher prüft sie alle fünf Minuten, außerdem sofort beim Start und über „Jetzt abgleichen“. Heizung und Anwesenheit rechnet sie jede Minute aus dem lokalen Stand neu, ohne beds24 und ohne UniFi.
 
 Der Token braucht `edit:visitor` und `view:credential`. Die Türressourcen kommen aus der Konfiguration.
 
@@ -74,7 +76,8 @@ Der Token braucht `edit:visitor` und `view:credential`. Die Türressourcen komme
 | PIN leer und als privat gekennzeichnet | keinen Besucher anlegen |
 | PIN leer bei Gästen | nichts schreiben, einmalig melden, keine PIN erfinden |
 | Controller nicht erreichbar | Buchung speichern, Zutritt auf ausstehend setzen, später nachziehen |
-| in Access manuell gelöscht (`CODE_USER_WORKER_NOT_EXISTS` oder `CODE_RESOURCE_NOT_FOUND`) | neuen Besucher anlegen und die neue ID speichern |
+| in Access manuell gelöscht | beim nächsten Fünf-Minuten-Lauf neu anlegen |
+| keine Tür der Einheit | keinen Besucher anlegen, einmalig melden |
 
 Ein fehlgeschlagener Schreibvorgang löscht keinen Besucher, der bereits gültig auf dem Controller steht.
 

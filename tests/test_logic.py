@@ -507,7 +507,6 @@ def test_resources_from_access_keep_doors_and_groups() -> None:
     assert resources_from_access(doors, groups, topology) == [
         {"id": "d1", "type": "door", "name": "Haustür", "label": "Haus - EG - Haustür"},
         {"id": "g1", "type": "door_group", "name": "Wohnung", "label": "Wohnung"},
-        {"id": "all", "type": "door_group", "name": "Alle Türen", "label": "Alle Türen"},
     ]
 
 

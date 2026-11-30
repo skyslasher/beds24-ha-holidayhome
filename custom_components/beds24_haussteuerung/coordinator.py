@@ -47,6 +47,7 @@ from .logic import (
     presence_on,
     public_fields,
     reconcile,
+    visitor_desired,
     visitor_name_parts,
 )
 from .store import LocalStore
@@ -77,6 +78,7 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
         self._reauth_started = False
         self._missing_units = False
         self._pin_failures: dict[str, str] = {}
+        self._doorless: set[str] = set()
 
     @property
     def options(self) -> dict:
@@ -111,7 +113,9 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             await self.store.async_save()
         retry = timedelta(minutes=ACCESS_RETRY_MINUTES)
         access_due = self._last_access is None or now - self._last_access >= retry
-        if force or mapping_changed or (access_due and self._needs_access()):
+        if force or mapping_changed or access_due:
+            if force or access_due:
+                await self._restore_deleted()
             await self._access(options)
             self._last_access = now
         if await self._notify(options):
@@ -184,6 +188,23 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             return True
         return any(action.kind for action in access_actions(self.store.bookings, self.store.tombstones))
 
+    async def _restore_deleted(self) -> None:
+        """A visitor removed in Access is created again on the next pass."""
+
+        for booking in list(self.store.bookings.values()):
+            if not booking.visitor_id or booking.access_pending or not visitor_desired(booking):
+                continue
+            try:
+                if await self.unifi.async_visitor_exists(booking.visitor_id):
+                    continue
+            except UnifiAuthError as err:
+                self._start_reauth()
+                _LOGGER.warning("UniFi hat den Token abgelehnt (%s)", err.status)
+                return
+            except UnifiError:
+                return
+            self.store.bookings[booking.id] = replace(booking, visitor_id=None, access_pending=True)
+
     async def _access(self, options: dict) -> None:
         actions = access_actions(self.store.bookings, self.store.tombstones)
         if not actions:
@@ -228,6 +249,11 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             await self._delete_quietly(booking.visitor_id)
             self.store.bookings[booking.id] = replace(booking, visitor_id=None, access_pending=False)
             return
+        resources = doors_for(booking.unit_id, options["units"], options["doors"])
+        if not resources:
+            await self._without_doors(booking)
+            return
+        self._doorless.discard(booking.id)
         if not booking.visitor_id:
             visitor_id = await self._create(booking, options)
             booking = replace(booking, visitor_id=visitor_id, access_pending=True)
@@ -245,6 +271,14 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             await self.store.async_save()
             await self._push(current, options)
         self._settle(booking.id)
+
+    async def _without_doors(self, booking) -> None:
+        """No matching door must not become access to every location."""
+
+        self._doorless.add(booking.id)
+        if booking.visitor_id:
+            await self._delete_quietly(booking.visitor_id)
+        self.store.bookings[booking.id] = replace(booking, visitor_id=None, access_pending=False)
 
     def _settle(self, booking_id: str) -> None:
         self._pin_failures.pop(booking_id, None)
@@ -315,6 +349,16 @@ class HausCoordinator(DataUpdateCoordinator[dict]):
             "pin_rejected",
             rejected,
             "UniFi hat die PIN abgelehnt (" + codes + "): " + ", ".join(rejected) + ".",
+        )
+        doorless = sorted(
+            booking_id for booking_id in self._doorless if booking_id in self.store.bookings
+        )
+        changed |= self._notify_list(
+            "doors",
+            doorless,
+            "Für diese Buchungen ist keine Tür zugeordnet, deshalb wird kein Besucher angelegt: "
+            + ", ".join(doorless)
+            + ".",
         )
         changed |= self._notify_list(
             "conflict",

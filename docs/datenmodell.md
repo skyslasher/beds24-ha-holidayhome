@@ -26,7 +26,7 @@ Eine Buchung belegt alle Zonen ihrer Einheit für das wirksame Zeitfenster. Übe
 | UniFi-Ressource | Tür oder Türgruppe aus UniFi Access, ausgewählt mit Namen |
 | Zonen | Zonen, deren Belegung diese Tür öffnet |
 
-Eine Buchung erhält jede Tür, deren Zonenliste sich mit den Zonen der Einheit schneidet. Eine gemeinsame Tür wird allen betreffenden Zonen zugeordnet. Eine Tür nur eines Bereichs nur dessen Zone.
+Eine Buchung erhält jede Tür, deren Zonenliste sich mit den Zonen der Einheit schneidet. Eine gemeinsame Tür wird allen betreffenden Zonen zugeordnet. Eine Tür nur eines Bereichs nur dessen Zone. Die Gruppe „Alle Türen“ aus UniFi ist keine einzelne Tür und wird nicht verwendet. Ohne Schnittmenge entsteht kein Besucher.
 
 ## Heizkreise
 

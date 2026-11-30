@@ -16,7 +16,7 @@ class LocalStore:
         self.bookings: dict[str, Booking] = {}
         self.tombstones: list[Tombstone] = []
         self.units: dict[str, dict] = {}
-        self.notified = {"pin": [], "pin_rejected": [], "conflict": [], "stale": []}
+        self.notified = {"pin": [], "pin_rejected": [], "doors": [], "conflict": [], "stale": []}
         self.mapping_hash: str | None = None
 
     async def async_load(self) -> None:
@@ -44,6 +44,7 @@ class LocalStore:
         self.notified = {
             "pin": [str(item) for item in notified.get("pin") or []],
             "pin_rejected": [str(item) for item in notified.get("pin_rejected") or []],
+            "doors": [str(item) for item in notified.get("doors") or []],
             "conflict": [str(item) for item in notified.get("conflict") or []],
             "stale": [str(item) for item in notified.get("stale") or []],
         }

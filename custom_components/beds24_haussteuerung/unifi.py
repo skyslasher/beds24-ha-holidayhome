@@ -144,6 +144,13 @@ class UnifiClient:
                 raise
             raise UnifiPinError(err.status) from err
 
+    async def async_visitor_exists(self, visitor_id: str) -> bool:
+        try:
+            await self._json("GET", f"/api/v1/developer/visitors/{visitor_id}", None)
+        except UnifiNotFound:
+            return False
+        return True
+
     async def async_delete_visitor(self, visitor_id: str) -> None:
         await self._json("DELETE", f"/api/v1/developer/visitors/{visitor_id}?is_force=true", None)
 
