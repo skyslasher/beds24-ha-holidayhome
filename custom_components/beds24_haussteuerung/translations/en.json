@@ -29,6 +29,7 @@
           "info_arrival": "Info code for the arrival time",
           "info_departure": "Info code for the departure time",
           "private_words": "Private-use words in the notes",
+          "Private-use words in the notes": "Private-use words in the notes",
           "private_case_sensitive": "Match case",
           "private_info_code": "Info code for private use",
           "include_black": "Treat black bookings as confirmed"
@@ -107,6 +108,7 @@
           "info_arrival": "Info code for the arrival time",
           "info_departure": "Info code for the departure time",
           "private_words": "Private-use words in the notes",
+          "Private-use words in the notes": "Private-use words in the notes",
           "private_case_sensitive": "Match case",
           "private_info_code": "Info code for private use",
           "include_black": "Treat black bookings as confirmed"

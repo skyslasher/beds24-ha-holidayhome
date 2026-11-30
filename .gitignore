@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 .env
 secrets.yaml
+ical-cache/config.ini
+ical-cache/cache/
