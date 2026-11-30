@@ -25,6 +25,7 @@ DEFAULT_OPTIONS: dict = {
     "info_arrival": "",
     "info_departure": "",
     "private_notes": "",
+    "private_case_sensitive": False,
     "private_info_code": "",
     "zones": [],
     "units": [],

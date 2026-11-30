@@ -52,6 +52,7 @@ class NormalizeSettings:
     default_departure: time
     private_notes: str
     private_code: str
+    private_case_sensitive: bool = False
     features: tuple[FeatureSpec, ...] = ()
 
 
@@ -677,9 +678,26 @@ def _clock_from(items: list, code: str) -> time | None:
     return parse_clock(info_text(items, code))
 
 
+def private_words(raw: str) -> tuple[str, ...]:
+    """One check word per line. Commas on the same line also separate words."""
+
+    words: list[str] = []
+    for line in raw.replace(",", "\n").splitlines():
+        word = line.strip()
+        if word:
+            words.append(word)
+    return tuple(words)
+
+
+def _contains(haystack: str, word: str, *, case_sensitive: bool) -> bool:
+    if case_sensitive:
+        return word in haystack
+    return word.casefold() in haystack.casefold()
+
+
 def _is_private(notes: str, items: list, settings: NormalizeSettings) -> bool:
-    marker = settings.private_notes.strip()
-    if marker and marker.casefold() in notes.casefold():
+    words = private_words(settings.private_notes)
+    if any(_contains(notes, word, case_sensitive=settings.private_case_sensitive) for word in words):
         return True
     if settings.private_code and info_text(items, settings.private_code):
         return True

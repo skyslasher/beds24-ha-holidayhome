@@ -277,7 +277,10 @@ def _times_schema(current: dict | None = None) -> vol.Schema:
             vol.Optional("info_pin", default=current["info_pin"]): str,
             vol.Optional("info_arrival", default=current["info_arrival"]): str,
             vol.Optional("info_departure", default=current["info_departure"]): str,
-            vol.Optional("private_notes", default=current["private_notes"]): str,
+            vol.Optional("private_notes", default=current["private_notes"]): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
+            ),
+            vol.Optional("private_case_sensitive", default=current["private_case_sensitive"]): bool,
             vol.Optional("private_info_code", default=current["private_info_code"]): str,
         }
     )

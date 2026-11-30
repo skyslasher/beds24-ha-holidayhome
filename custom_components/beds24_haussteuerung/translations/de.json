@@ -28,8 +28,12 @@
           "info_pin": "Info-Code der PIN",
           "info_arrival": "Info-Code der Anreisezeit",
           "info_departure": "Info-Code der Abreisezeit",
-          "private_notes": "Text für Privatnutzung in der Notiz",
+          "private_notes": "Prüfworte für Privatnutzung in der Notiz",
+          "private_case_sensitive": "Groß- und Kleinschreibung beachten",
           "private_info_code": "Info-Code für Privatnutzung"
+        },
+        "data_description": {
+          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes."
         }
       },
       "reconfigure": {
@@ -99,8 +103,12 @@
           "info_pin": "Info-Code der PIN",
           "info_arrival": "Info-Code der Anreisezeit",
           "info_departure": "Info-Code der Abreisezeit",
-          "private_notes": "Text für Privatnutzung in der Notiz",
+          "private_notes": "Prüfworte für Privatnutzung in der Notiz",
+          "private_case_sensitive": "Groß- und Kleinschreibung beachten",
           "private_info_code": "Info-Code für Privatnutzung"
+        },
+        "data_description": {
+          "private_notes": "Ein Wort pro Zeile. Ein Treffer in der Notiz genügt, auch als Teil eines Wortes."
         }
       },
       "zones": {"title": "Zonen", "data": {"action": "Aktion", "item": "Eintrag"}},

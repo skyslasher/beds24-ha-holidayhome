@@ -166,6 +166,36 @@ def test_window_falls_back_to_arrival_time_and_defaults() -> None:
     assert fallback.window_start.timetz().replace(tzinfo=None) == time(15, 0)
 
 
+def test_private_words_match_any_and_honor_case() -> None:
+    loose = settings(private_notes="eigentum\nfamilie", private_code="")
+    family = normalize_booking(raw(notes="Familienbesuch"), "top", "1", loose)
+    guest = normalize_booking(raw(notes="Gast"), "top", "1", loose)
+    assert family is not None and family.booking is not None and family.booking.private is True
+    assert guest is not None and guest.booking is not None and guest.booking.private is False
+
+    strict = settings(private_notes="Privat", private_code="", private_case_sensitive=True)
+    lower = normalize_booking(raw(notes="privat"), "top", "1", strict)
+    exact = normalize_booking(raw(notes="Privatbuchung"), "top", "1", strict)
+    assert lower is not None and lower.booking is not None and lower.booking.private is False
+    assert exact is not None and exact.booking is not None and exact.booking.private is True
+
+    flagged = settings(private_notes="", private_code="PRIVAT")
+    present = normalize_booking(
+        raw(notes="", infoItems=[{"code": "privat", "text": "ja"}]),
+        "top",
+        "1",
+        flagged,
+    )
+    blank = normalize_booking(
+        raw(notes="", infoItems=[{"code": "PRIVAT", "text": "  "}]),
+        "top",
+        "1",
+        flagged,
+    )
+    assert present is not None and present.booking is not None and present.booking.private is True
+    assert blank is not None and blank.booking is not None and blank.booking.private is False
+
+
 def test_private_marker_and_feature_do_not_copy_the_pin() -> None:
     spec = FeatureSpec("Kinderbett", notes_text="Kinderbett", info_code="PIN")
     booking = confirmed(
