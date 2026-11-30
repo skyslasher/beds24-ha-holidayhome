@@ -236,9 +236,13 @@ class Beds24ConfigFlow(ConfigFlow, domain=DOMAIN):
             if parse_clock(user_input["default_arrival"]) is None or parse_clock(user_input["default_departure"]) is None:
                 errors["base"] = "invalid_time"
             else:
-                options = normalize_options(user_input)
+                options = normalize_options(_absorb_time_fields(user_input, self.hass.config.language))
                 return self.async_create_entry(title="beds24 Haussteuerung", data=self._data, options=options)
-        return self.async_show_form(step_id="times", data_schema=_times_schema(), errors=errors)
+        return self.async_show_form(
+            step_id="times",
+            data_schema=_times_schema(language=self.hass.config.language),
+            errors=errors,
+        )
 
     async def _async_test(self, data: dict) -> str | None:
         day = dt_util.now().date().isoformat()
@@ -263,6 +267,34 @@ class Beds24ConfigFlow(ConfigFlow, domain=DOMAIN):
         return None
 
 
+_TIME_LABELS = {
+    "de": {
+        "private_words": "Prüfworte in der Notiz",
+        "private_case_sensitive": "Groß- und Kleinschreibung beachten",
+        "include_black": "Blindbuchungen wie bestätigte Buchungen behandeln",
+    },
+    "en": {
+        "private_words": "Private-use words in the notes",
+        "private_case_sensitive": "Match case",
+        "include_black": "Treat black bookings as confirmed",
+    },
+}
+
+
+def _time_labels(language: str) -> dict[str, str]:
+    return _TIME_LABELS["de"] if str(language).startswith("de") else _TIME_LABELS["en"]
+
+
+def _absorb_time_fields(user_input: dict, language: str) -> dict:
+    """Store the visible field names under the internal option keys."""
+
+    mapped = dict(user_input)
+    for internal, label in _time_labels(language).items():
+        if label in mapped:
+            mapped[internal] = mapped.pop(label)
+    return mapped
+
+
 def _word_list(words: list[str]) -> selector.SelectSelector:
     """A list the user extends by typing another word."""
 
@@ -276,8 +308,9 @@ def _word_list(words: list[str]) -> selector.SelectSelector:
     )
 
 
-def _times_schema(current: dict | None = None) -> vol.Schema:
+def _times_schema(current: dict | None = None, language: str = "de") -> vol.Schema:
     current = normalize_options(current)
+    labels = _time_labels(language)
     return vol.Schema(
         {
             vol.Required("scan_interval_minutes", default=current["scan_interval_minutes"]): _number(1, 1440),
@@ -290,12 +323,14 @@ def _times_schema(current: dict | None = None) -> vol.Schema:
             vol.Optional("info_pin", default=current["info_pin"]): str,
             vol.Optional("info_arrival", default=current["info_arrival"]): str,
             vol.Optional("info_departure", default=current["info_departure"]): str,
-            vol.Optional("private_words", default=current["private_words"]): _word_list(current["private_words"]),
+            vol.Optional(labels["private_words"], default=current["private_words"]): _word_list(
+                current["private_words"]
+            ),
             vol.Optional(
-                "private_case_sensitive", default=current["private_case_sensitive"]
+                labels["private_case_sensitive"], default=current["private_case_sensitive"]
             ): selector.BooleanSelector(),
             vol.Optional("private_info_code", default=current["private_info_code"]): str,
-            vol.Optional("include_black", default=current["include_black"]): selector.BooleanSelector(),
+            vol.Optional(labels["include_black"], default=current["include_black"]): selector.BooleanSelector(),
         }
     )
 
@@ -338,10 +373,14 @@ class Beds24OptionsFlow(OptionsFlow):
             if parse_clock(user_input["default_arrival"]) is None or parse_clock(user_input["default_departure"]) is None:
                 errors["base"] = "invalid_time"
             else:
-                self._options().update(user_input)
+                self._options().update(_absorb_time_fields(user_input, self.hass.config.language))
                 self._persist()
                 return await self.async_step_init()
-        return self.async_show_form(step_id="times", data_schema=_times_schema(self._options()), errors=errors)
+        return self.async_show_form(
+            step_id="times",
+            data_schema=_times_schema(self._options(), self.hass.config.language),
+            errors=errors,
+        )
 
     async def async_step_zones(self, user_input: dict | None = None):
         return await self._list("zones", "zone_edit", user_input)
