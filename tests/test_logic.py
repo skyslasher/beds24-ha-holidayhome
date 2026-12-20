@@ -102,6 +102,7 @@ def fetch(unit: str, *bookings: Booking, cancelled: tuple[str, ...] = (), ok: bo
                 notes="privat" if booking.private else "",
                 firstName=booking.guest_name.split(" ", 1)[0] if booking.guest_name else "",
                 lastName=booking.guest_name.split(" ", 1)[1] if " " in booking.guest_name else "",
+                lang=booking.guest_language,
             ),
             unit,
             booking.room_id,
@@ -433,6 +434,27 @@ def test_guest_name_comes_from_the_booking_or_its_guests() -> None:
     restored = booking_from_dict(booking_to_dict(named))
     assert restored.guest_name == "Ada Lovelace"
     assert content_checksum(named) == content_checksum(restored)
+
+
+def test_guest_language_comes_from_the_booking_lang() -> None:
+    booking = confirmed(raw(lang=" DE "))
+    assert booking.guest_language == "de"
+    assert _logic.public_fields(booking)["guest_language"] == "de"
+    restored = booking_from_dict(booking_to_dict(booking))
+    assert restored.guest_language == "de"
+    assert confirmed(raw(lang="")).guest_language == ""
+    assert confirmed(raw()).guest_language == ""
+
+    stored = {
+        booking.id: type(booking)(
+            **{**booking.__dict__, "visitor_id": "vis", "access_pending": False}
+        )
+    }
+    changed = type(booking)(**{**booking.__dict__, "guest_language": "en"})
+    result = run(stored, [fetch("top", changed)])
+    assert result.bookings[booking.id].guest_language == "en"
+    assert result.bookings[booking.id].access_pending is False
+    assert result.bookings[booking.id].visitor_id == "vis"
 
 
 def test_empty_pin_is_not_a_visitor() -> None:

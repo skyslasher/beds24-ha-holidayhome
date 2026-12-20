@@ -68,6 +68,7 @@ class Booking:
     window_end: datetime
     pin: str = ""
     guest_name: str = ""
+    guest_language: str = ""
     private: bool = False
     features: dict[str, str] = field(default_factory=dict)
     info_items: tuple[tuple[str, str], ...] = ()
@@ -266,6 +267,7 @@ def public_fields(booking: Booking) -> dict:
         "counts": counts(booking),
         "has_pin": bool(booking.pin),
         "guest_name": booking.guest_name,
+        "guest_language": booking.guest_language,
         "private": booking.private,
         "features": dict(booking.features),
         "conflict": booking.conflict,
@@ -299,6 +301,7 @@ def booking_from_dict(data: dict) -> Booking:
         window_end=datetime.fromisoformat(data["window_end"]),
         pin=str(data.get("pin") or ""),
         guest_name=str(data.get("guest_name") or ""),
+        guest_language=str(data.get("guest_language") or ""),
         private=bool(data.get("private")),
         features={str(key): str(value) for key, value in (data.get("features") or {}).items()},
         info_items=_stored_info_items(data.get("info_items")),
@@ -307,6 +310,14 @@ def booking_from_dict(data: dict) -> Booking:
         applied=bool(data.get("applied", True)),
         conflict=bool(data.get("conflict")),
     )
+
+
+def _guest_language(value: object) -> str:
+    """beds24 stores GUESTLANGUAGE as the booking field lang, a two-letter code."""
+
+    if not isinstance(value, str):
+        return ""
+    return value.strip().lower()
 
 
 def guest_name_from(raw: dict) -> str:
@@ -423,6 +434,7 @@ def normalize_booking(
         window_end=end,
         pin=pin or "",
         guest_name=guest_name_from(raw),
+        guest_language=_guest_language(raw.get("lang")),
         info_items=info_pairs(items),
         private=_is_private(notes, items, settings),
         features=_features(notes, items, settings),

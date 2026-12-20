@@ -55,6 +55,9 @@ class UnitCalendar(CoordinatorEntity, CalendarEntity):
             lines = [f"Buchung {row['booking_id']}"]
             if row.get("private"):
                 lines.append("Privat")
+            language = str(row.get("guest_language") or "").strip()
+            if language:
+                lines.append(f"Sprache: {language}")
             for name, value in (row.get("features") or {}).items():
                 lines.append(f"{name}: {value}")
             lines.extend(self._info_lines(row["booking_id"]))

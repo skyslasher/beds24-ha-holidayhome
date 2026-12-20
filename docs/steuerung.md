@@ -58,7 +58,7 @@ Jedes konfigurierte Anwesenheitssignal ist ein binärer Sensor. Es gilt tageweis
 
 ## Zutritt
 
-Der Kalender einer Einheit zeigt den Gastnamen aus `firstName` und `lastName`. Fehlt er, steht dort die Buchungsnummer. Die Beschreibung des Eintrags enthält jeden Info-Code der Buchung mit seinem Text. Das Protokoll bleibt ohne diese Texte.
+Der Kalender einer Einheit zeigt den Gastnamen aus `firstName` und `lastName`. Fehlt er, steht dort die Buchungsnummer. Die Beschreibung des Eintrags enthält die Gästesprache aus dem Feld `lang` der Buchung, das ist die Template-Variable `GUESTLANGUAGE`, und jeden Info-Code mit seinem Text. Das Protokoll bleibt ohne die Info-Texte.
 
 Der Besucher wird auf dem UniFi-Access-Controller angelegt, mit dem Gastnamen, der PIN, dem wirksamen Zeitfenster und den Türen seiner Einheit. Ein nachträgliches Ändern des Besuchers löscht dort die PIN. Die Integration setzt sie danach wieder. Ein neuer Name aus beds24 wird mitgeschrieben. Hat der Aufenthalt schon begonnen, beginnt das Fenster beim Controller ab jetzt. Ohne passende Tür wird kein Besucher angelegt: UniFi würde sonst alle Standorte freigeben. Die Türgruppe „Alle Türen“ (Typ building) wird nicht angeboten, weil sie genau diese Freigabe ist. Home Assistant speichert die Zuordnung von Buchungsnummer zu Besucher-ID. Die Tür prüft das Fenster danach ohne Home Assistant.
 

@@ -76,6 +76,7 @@ Die Codenamen der Zusatzfelder sind konfigurierbar, weil beds24 sie je Konto ver
 | abweichende Anreisezeit | Info-Code, sonst `arrivalTime`, sonst die konfigurierte Standardzeit |
 | abweichende Abreisezeit | Info-Code, sonst die konfigurierte Standardzeit |
 | Privatnutzung | eines der Prüfworte in `notes`, oder das Vorhandensein des Info-Codes, auch ohne Text |
+| Gästesprache | Feld `lang` der Buchung, Template-Variable `GUESTLANGUAGE` |
 | weitere Merkmale, zum Beispiel ein Kinderbett | konfigurierter Text in `notes` oder ein eigener Info-Code |
 
 Merkmale werden gespeichert und stehen Automationen zur Verfügung. Die erste Umsetzung löst daraus keine Geräteaktion aus.
